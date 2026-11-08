@@ -82,8 +82,7 @@
               "title": "Source Control"
             }
           }
-        ],
-        "currentTab": 3
+        ]
       }
     ],
     "direction": "horizontal",
@@ -191,7 +190,7 @@
       "obsidian-git:Open Git source control": false
     }
   },
-  "active": "3924df99a475bcc3",
+  "active": "dcaa64c5a25edcf8",
   "lastOpenFiles": [
     "GSNA_Project/ETLRepo.md",
     "Databricks/compute.md",

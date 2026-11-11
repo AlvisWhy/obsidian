@@ -1,4 +1,3 @@
-
 # 1. Dataflow Architecture & Execution
 
 ## 1.1 Apache Beam、Dataflow 与 Spark 的关系
@@ -233,15 +232,6 @@ Quota Requirements
 ```
 
 Worker 数量不能只按照初始 Worker 数量估算，应考虑 `max_num_workers` 等最大扩缩容配置。
-
-笔记中的 Disk 数值：
-
-- 不使用 Dataflow Shuffle Service：默认磁盘记录为 250 GB。
-    
-- 使用 Shuffle Service：默认磁盘记录为 25 GB。
-    
-
-这类数值受具体配置、服务版本和配额政策影响，不应作为所有 Dataflow Job 通用的固定值。
 
 ## 1.7 常见命令
 

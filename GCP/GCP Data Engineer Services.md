@@ -22,12 +22,6 @@ Google Cloud Dataproc 是 Google Cloud 提供的托管 Hadoop 和 Spark 服务�
 
 ### Dataproc Metastore
 
-你原来的记录：
-
-> centralized data for whole cluster
-
-需要修正。
-
 Dataproc Metastore 并不是集中存储整个集群的数据，而是集中管理 Hive Metastore 元数据。
 
 例如：
@@ -106,13 +100,11 @@ Dataproc Serverless for Apache Spark 不需要用户自己管理固定的 Spark 
 
 ### Spark Event Log 配置示例
 
-```
+```shell
 gcloud dataproc clusters create my-cluster \
   --region=us-central1 \
   --properties="spark:spark.eventLog.enabled=true,spark:spark.eventLog.dir=gs://my-bucket/spark-events"
 ```
-
-注意这里是 `--properties`，不是 `--properities`。
 
 ### 面试可能问到的问题
 
@@ -142,14 +134,6 @@ Q3：为什么要把 Spark Event Log 存储到 GCS？
 核心定位：Serverless Batch / Streaming ETL
 
 Google Cloud Dataflow 是 Google Cloud 基于 Apache Beam 的托管数据处理服务。
-
-你原来写的：
-
-> transformation tool, ETL flow, serverless dataproc
-
-其中 Serverless Dataproc 这个说法不准确。
-
-Dataflow 和 Dataproc 是两种不同的计算服务。
 
 ### Dataflow 的核心架构
 
@@ -236,7 +220,6 @@ Cleaned Table
 - 希望充分利用 BigQuery 的计算能力。
     
 - 希望保留原始数据供后续使用。
-    
 
 ### Batch 和 Streaming
 
@@ -332,7 +315,7 @@ BigQuery             GCS
 
 之后执行：
 
-```
+```SQL
 UPDATE employees
 SET salary = 6000
 WHERE id = 1;
@@ -340,7 +323,7 @@ WHERE id = 1;
 
 CDC 会捕获类似这样的变化：
 
-```
+```json
 {
   "op": "UPDATE",
   "id": 1,
@@ -362,8 +345,6 @@ CDC 会捕获类似这样的变化：
 |DELETE|删除记录|
 
 ### Datastream + Dataflow + BigQuery
-
-你原来的架构是正确的，但需要明确：Dataflow 是可选的中间处理层，不是 Datastream 必须依赖的组件。
 
 ```
 MySQL / PostgreSQL
@@ -401,66 +382,6 @@ SCD Type 1 / 2
 需要注意：
 
 Datastream 可以直接将数据复制到 BigQuery 或 GCS。是否需要 Dataflow，取决于你是否需要额外的业务转换。
-
-### SCD Type 1 和 Type 2
-
-这是数据工程面试高频知识。
-
-SCD Type 1：覆盖历史数据
-
-```
-Before:
-Alice, Salary=5000
-
-After:
-Alice, Salary=6000
-```
-
-不保留旧值。
-
-SCD Type 2：保留历史数据
-
-|ID|Salary|Start Date|End Date|Is Current|
-|---|---|---|---|---|
-|1|5000|Jan 1|Feb 1|False|
-|1|6000|Feb 1|NULL|True|
-
-每次数据变化都会保留历史版本。
-
-### Soft Delete 和 Hard Delete
-
-你写的：
-
-> soft delete: bad for dataflow it will store all deleted data
-
-这个逻辑需要修正。
-
-Soft Delete 本身并不是 Dataflow 的问题。
-
-- Hard Delete：真正删除数据库中的记录。
-    
-- Soft Delete：通过 `is_deleted=true` 或 `deleted_at` 标记删除。
-    
-
-例如：
-
-```
-id=1, name=Alice, is_deleted=true
-```
-
-在 CDC Pipeline 中：
-
-- Hard Delete 需要正确处理 DELETE Event。
-    
-- Soft Delete 通常表现为 UPDATE Event。
-    
-- 如果不处理删除事件，目标端可能保留已经不应该存在的数据。
-    
-- 如果业务要求保留历史删除记录，则可以把删除事件写入历史表。
-    
-
-因此，关键不是 Soft Delete 好不好，而是目标端如何实现删除语义。
-
 ### 面试可能问到的问题
 
 Q1：Datastream 和 Dataflow 有什么区别？
@@ -488,11 +409,6 @@ Q3：如何保证 CDC 数据不会乱序或者重复？
 - 幂等写入。
     
 - 目标端的事务和更新策略。
-    
-
-Q4：Datastream 可以直接替代 Dataflow 吗？
-
-不能完全替代。Datastream 主要负责 CDC，复杂数据转换、聚合、业务逻辑仍然可以使用 Dataflow。
 
 # 模块二：数据安全与隐私保护
 
@@ -511,7 +427,6 @@ Sensitive Data Protection 是原来的 Cloud Data Loss Prevention（Cloud DLP）
 - 如何在不影响业务使用的情况下保护敏感数据？
     
 - 如何降低数据泄露和身份重新识别的风险？
-    
 
 例如：
 
@@ -538,7 +453,7 @@ Protected Data
 
 ### 四个核心概念
 
-你原来的逻辑基本正确，但 Inspection 和 Discovery 需要明确区分。
+ Inspection 和 Discovery 需要明确区分。
 
 |功能|主要职责|举例|
 |---|---|---|
@@ -575,8 +490,6 @@ Protected Data
     
 
 ### De-identification Template
-
-你记录的 De-identification Template 很重要。
 
 可以预先保存一组转换规则，例如：
 
@@ -666,8 +579,6 @@ Q4：如何降低重新识别用户的风险？
 
 核心定位：Access Control
 
-你记录的 `BigQuery User` 和 `BigQuery Job User` 是很重要的考试知识点。
-
 先记住一个核心原则：
 
 BigQuery 权限可以作用在不同资源层级，授予权限的资源层级决定了该权限的作用范围。
@@ -747,10 +658,9 @@ roles/bigquery.dataViewer
     
 - Alice 不允许创建或修改表。
     
-
 可以考虑：
 
-```
+```json
 Project:
     BigQuery Job User
 
@@ -770,20 +680,16 @@ Q2：用户可以运行 SQL，但无法读取表，可能是什么原因？
 
 用户可能有 Job User 权限，但缺少目标 Dataset 或 Table 的数据读取权限。
 
-Q3：什么是 Least Privilege？
-
-只给用户完成工作所需的最低权限，避免授予不必要的管理权限。
-
 ## 2.3 BigQuery Row-level / Column-level Security
 
 BigQuery 的数据安全可以分为三个层次：
 
-|机制|控制什么|主要机制|
-|---|---|---|
-|Dataset/Table IAM|能否访问数据集或表|IAM|
-|Row-level Security|能看到哪些行|Row Access Policy|
-|Column-level Security|能读取哪些列|Policy Tags|
-|Dynamic Data Masking|如何展示敏感字段|Data Masking Policy|
+| 机制                    | 控制什么      | 主要机制                |
+| --------------------- | --------- | ------------------- |
+| Dataset/Table IAM     | 能否访问数据集或表 | IAM                 |
+| Row-level Security    | 能看到哪些行    | Row Access Policy   |
+| Column-level Security | 能读取哪些列    | Policy Tags         |
+| Dynamic Data Masking  | 如何展示敏感字段  | Data Masking Policy |
 
 ### Row-level Security
 
@@ -799,7 +705,7 @@ HR 部门只能看到 HR 员工。
 
 可以通过 Row Access Policy：
 
-```
+```SQl
 CREATE ROW ACCESS POLICY hr_access
 ON `project.dataset.employees`
 GRANT TO ('group:hr@example.com')
@@ -812,7 +718,7 @@ FILTER USING (department = 'HR');
 
 例如：
 
-```
+```SQL
 CREATE ROW ACCESS POLICY user_access
 ON `project.dataset.employees`
 GRANT TO ('allAuthenticatedUsers')
@@ -869,9 +775,7 @@ XXXXXX789
 需要注意：
 
 - Column-level Security：控制是否有权读取字段。
-    
 - Data Masking：控制字段以什么形式展示。
-    
 
 ### 面试可能问到的问题
 
@@ -887,9 +791,7 @@ Q2：Authorized View 是否可以绕过底层表的安全策略？
 
 这是 Google Data Engineer 面试中非常重要的模块。
 
-不要只背容量和产品名称，最重要的是理解：
-
-不同数据库是为不同的数据访问模式设计的。
+不要只背容量和产品名称，最重要的是理解：不同数据库是为不同的数据访问模式设计的。
 
 ## 3.1 Firestore / Datastore
 
@@ -897,11 +799,7 @@ Q2：Authorized View 是否可以绕过底层表的安全策略？
 
 Cloud Firestore 是 Google Cloud 的文档型 NoSQL 数据库。
 
-你记录的：
-
-> just like MongoDB
-
-这个理解大体正确，但不能认为 Firestore 和 MongoDB 是同一个产品。
+ like MongoDB data structure
 
 ### 核心数据结构
 
@@ -953,14 +851,12 @@ Datastore Mode 中常见的概念：
 |Index|支持查询|
 
 Entity Key 不只是 JSON，它包含用于定位实体的路径信息，例如 Kind、ID 或 Name。
-
 ### Indexes
 
 Firestore/Datastore 查询需要相应索引支持。
 
 例如：
-
-```
+```yml
 indexes:
   - kind: Movie
     properties:
@@ -977,14 +873,14 @@ indexes:
 
 假设你有：
 
-```
+```SQL
 WHERE actors = 'Alice'
 ORDER BY date
 ```
 
 以及：
 
-```
+```SQl
 WHERE type = 'Action'
 ORDER BY date
 ```
@@ -1005,8 +901,6 @@ ORDER BY date
     
 
 但这里不是因为多个索引会自动导致 SQL Cross Join。
-
-Firestore 的索引设计和关系型数据库的 Join 优化是两个不同概念。
 
 ### 面试可能问到的问题
 
@@ -1050,8 +944,6 @@ Cloud SQL 是 Google Cloud 提供的托管关系型数据库服务。
 
 ### Storage 和 CPU 扩展
 
-你的记录需要补充：
-
 |资源|扩展方式|
 |---|---|
 |Storage|可以开启 Automatic Storage Increase|
@@ -1066,7 +958,6 @@ Cloud SQL 是 Google Cloud 提供的托管关系型数据库服务。
 这是两个不同概念。
 
 Partitioning
-
 把同一张表的数据按某个字段分成多个逻辑分区。
 
 例如：
@@ -1090,7 +981,6 @@ Shard 1: Customer ID 1-1000
 Shard 2: Customer ID 1001-2000
 Shard 3: Customer ID 2001-3000
 ```
-
 Cloud SQL 不提供原生自动水平 Sharding 服务。
 
 ### Point-in-Time Recovery（PITR）
@@ -1118,7 +1008,7 @@ PITR 可以将数据库恢复到过去某个时间点。
 - PostgreSQL PITR 依赖 WAL 日志和备份配置。
     
 - SQL Server 使用其对应的备份和事务日志机制。
-    
+
 
 不能把 MySQL 的 Binary Logging 要求直接套用到所有 Cloud SQL 引擎。
 
@@ -1128,11 +1018,10 @@ PITR 可以将数据库恢复到过去某个时间点。
 
 ![Best practices for setting up Cloud SQL for MySQL Instance | Google Cloud](https://images.openai.com/static-rsc-4/1gZZUEZKZHnY9kte214sGwICvx_vYUzscngqNXIJ-yhxNFRYFkFeACIgOWiMAzCdNJ7BG1dI9Z1yWeE8YraqgCl4VEs6RFKwPcUhtxOHL-eZQtz8kGnGsITnBrC8_JV6Os2QTP6tkSzFom8lFxKUq22z2tlcz6RFkqkL1FR8gJI?purpose=inline)
 
-[cloud.google.com](https://cloud.google.com/mysql/cloudsql-setup)
 
 High Availability（HA）
 
-通常是在同一个 Region 内使用不同 Zone 的 Primary 和 Standby。
+通常是在同一个 Region 内使用不同 Zone 的 Primary 和 Standby (stand by 只能用于同一个region)。
 
 ```
 Region: us-central1
@@ -1197,8 +1086,6 @@ Read Replica B
 
 ### On-premises 到 Cloud SQL：最小停机迁移
 
-你记录的思路是正确的。
-
 ```
 Step 1:
 On-prem MySQL
@@ -1233,15 +1120,11 @@ Google Cloud Database Migration Service 也可以帮助执行这类迁移。
 
 Q1：HA 和 Cross-region Read Replica 有什么区别？
 
-HA 主要用于同一区域内的高可用，通常可以自动 Failover；跨区域 Replica 主要用于灾难恢复和读取扩展，发生故障时通常需要手动 Promote。
+HA 主要用于同一区域内的高可用，通常可以**自动 Failover**；跨区域 Replica 主要用于灾难恢复和读取扩展，发生故障时通常需要**手动 Promote**。
 
 Q2：如何在尽量不停止业务的情况下迁移数据库？
 
 先进行 Initial Load，然后持续复制 Binlog/WAL 等变化日志，待数据追平后进行最终切换。
-
-Q3：Cloud SQL 和 Spanner 怎么选择？
-
-Cloud SQL 适合传统关系型数据库和中小规模应用；Spanner 适合需要水平扩展、全球分布和强一致事务的超大规模关系型应用。
 
 ## 3.3 AlloyDB
 
@@ -1249,13 +1132,7 @@ Cloud SQL 适合传统关系型数据库和中小规模应用；Spanner 适合�
 
 AlloyDB for PostgreSQL 是 Google Cloud 提供的 PostgreSQL 兼容数据库服务。
 
-你记录的：
-
 > advance postgre（max 128TB），both OLAP and OLTP
-
-建议调整成：
-
-AlloyDB 主要面向高性能 PostgreSQL OLTP 工作负载，同时通过 Columnar Engine 等能力支持分析型查询。
 
 ### 为什么需要 AlloyDB？
 
@@ -1268,7 +1145,6 @@ AlloyDB 主要面向高性能 PostgreSQL OLTP 工作负载，同时通过 Column
 - 复杂分析查询影响事务性能。
     
 - 读写扩展困难。
-    
 
 AlloyDB 通过优化存储、计算架构以及分析能力改善这些问题。
 
@@ -1314,19 +1190,14 @@ Cloud Spanner 是 Google Cloud 的分布式关系型数据库。
 CAP 包含：
 
 - Consistency：一致性。
-    
+
 - Availability：可用性。
-    
+
 - Partition Tolerance：分区容错性。
     
 
 在发生网络分区时，分布式系统需要在一致性和可用性之间做取舍。
 
-你原来的记录：
-
-> We can use sync replica and async replica in other region (not transaction because not guarantee consistency)
-
-这个表达不够准确。
 
 需要区分：
 
@@ -1337,7 +1208,7 @@ CAP 包含：
 3. 数据库事务。
     
 4. 跨区域一致性。
-    
+
 
 异步复制的 Replica 可能存在复制延迟，因此不能保证立即读到最新写入的数据。
 
@@ -1346,12 +1217,6 @@ CAP 包含：
 Spanner 的一个重要特性是通过分布式同步复制和 TrueTime 提供 External Consistency（外部一致性）。
 
 ### Table Interleaving
-
-你原来的记录：
-
-> table interleaving, for designated join (save joined data in same disk)
-
-这个方向正确，但需要更准确。
 
 Interleaved Table 的目的是将父表和子表按照主键关系组织，使相关数据在存储上具有更好的 locality。
 
@@ -1417,7 +1282,6 @@ Cloud Bigtable 是 Google Cloud 的高吞吐、低延迟 NoSQL 数据库。
 - 游戏实时数据。
     
 - 大规模 Key-value 查询。
-    
 
 ### Bigtable 数据结构
 
@@ -1504,9 +1368,7 @@ user_1003#20261108
 
 Row Key 设计必须平衡写入分布和查询效率。
 
-### 查询最新数据
-
-你记录的：
+###  Example：查询最新数据
 
 ```
 MAX_TIMESTAMP - event_timestamp
@@ -1552,8 +1414,6 @@ Bigtable Key Visualizer 用于分析 Key Range 的读写负载，帮助发现热
 
 ### App Profile
 
-你记录的 App Profile 是非常重要的知识点。
-
 它决定应用如何访问 Bigtable。
 
 主要涉及：
@@ -1561,7 +1421,6 @@ Bigtable Key Visualizer 用于分析 Key Range 的读写负载，帮助发现热
 1. Routing Policy。
     
 2. Request Priority。
-    
 
 假设：
 
@@ -1591,7 +1450,7 @@ cluster-us
 - 隔离特定 workload。
     
 - 需要在指定 Cluster 上保持 Read-your-writes Consistency 的场景。
-    
+
 
 Multi-cluster Routing
 
@@ -1625,7 +1484,7 @@ Bigtable 支持不同请求优先级：
 
 例如：
 
-```
+```yaml
 Game Profile
     Routing: Multi-cluster
     Priority: HIGH
@@ -1658,10 +1517,6 @@ Column Family 是较大的逻辑分类，在表 Schema 中预先定义；Qualifi
 Q4：Single-cluster 和 Multi-cluster Routing 有什么区别？
 
 Single-cluster 将请求路由到指定 Cluster；Multi-cluster 允许系统在配置的多个 Cluster 之间进行路由，适合高可用和多区域访问。
-
-Q5：Bigtable 和 BigQuery 有什么区别？
-
-Bigtable 面向低延迟 Key-value/Wide-column 访问；BigQuery 面向大规模 SQL 分析。
 
 # 模块四：BigQuery 数据仓库核心知识
 
@@ -1698,13 +1553,12 @@ BigQuery 的 Storage 和 Compute 在架构上分离。
 - 多个用户可以共享数据存储。
     
 - 可以按需购买计算资源。
-    
 
 ### View 和 Materialized View
 
 Logical View
 
-```
+```SQL
 CREATE VIEW sales_view AS
 SELECT *
 FROM sales;
@@ -1716,7 +1570,7 @@ FROM sales;
 
 Materialized View
 
-```
+```SQL
 CREATE MATERIALIZED VIEW `project.dataset.sales_mv`
 OPTIONS (
   enable_refresh = TRUE,
@@ -1762,7 +1616,7 @@ View 保存查询逻辑，Materialized View 还保存预计算结果，可以减
 
 例如按照日期：
 
-```
+```SQL
 CREATE TABLE `project.dataset.orders`
 (
   order_id INT64,
@@ -1777,7 +1631,7 @@ PARTITION BY order_date;
 
 查询：
 
-```
+```SQL
 SELECT *
 FROM `project.dataset.orders`
 WHERE order_date >= '2026-11-01'
@@ -1791,7 +1645,6 @@ BigQuery 可以只扫描符合条件的分区。
 ### Partition Expiration
 
 可以设置分区自动过期。
-
 例如：
 
 ```
@@ -1811,10 +1664,7 @@ Partition Expiration = 90 days
 
 ### Require Partition Filter
 
-你记录的逻辑正确。
-
 通过：
-
 ```
 --require_partition_filter
 ```
@@ -1831,7 +1681,7 @@ Partition Expiration = 90 days
 
 例如：
 
-```
+```SQL
 CREATE TABLE `project.dataset.orders`
 PARTITION BY DATE(order_timestamp)
 CLUSTER BY customer_id, product_id
@@ -1875,9 +1725,9 @@ BigQuery 的计算资源叫 Slot。
 
 ### 查看 Slot 使用情况
 
-你记录的 SQL 基本正确，可以保留：
+使用 INFORMATION_SCHEMA.JOBS 查询使用资源相关的数据
 
-```
+```SQL
 SELECT
   job_id,
   user_email,
@@ -1927,16 +1777,15 @@ LIMIT 20;
 - 平均 Slot 使用量高，可能意味着查询获得了更多并行计算资源。
     
 - 查询性能还受数据扫描量、Shuffle、Join、Skew 等影响。
-    
 
 ### Query Priority
 
 BigQuery 主要有两种常见查询优先级：
 
-|类型|使用场景|
-|---|---|
-|Interactive|需要尽快获得查询结果|
-|Batch|非实时、可以排队执行的任务|
+| 类型          | 使用场景          |
+| ----------- | ------------- |
+| Interactive | 需要尽快获得查询结果    |
+| Batch       | 非实时、可以排队执行的任务 |
 
 例如：
 
@@ -1989,7 +1838,7 @@ Products:
 
 使用：
 
-```
+```SQL
 ARRAY_AGG(product_name)
 ```
 
@@ -1997,25 +1846,25 @@ ARRAY_AGG(product_name)
 
 常见用法：
 
-```
+```SQL
 ARRAY_AGG(DISTINCT product_name)
 ```
 
 去重。
 
-```
+```SQL
 ARRAY_AGG(product_name ORDER BY product_name)
 ```
 
 排序。
 
-```
+```SQL
 ARRAY_AGG(product_name LIMIT 5)
 ```
 
 限制元素数量。
 
-```
+```SQL
 ARRAY_LENGTH(products)
 ```
 
@@ -2027,7 +1876,7 @@ UNNEST 的作用是将 ARRAY 中的元素展开为多行。
 
 例如：
 
-```
+```SQL
 SELECT
   visitId,
   product
@@ -2058,7 +1907,7 @@ STRUCT 是一个包含多个字段的结构体。
 
 例如：
 
-```
+```sql
 SELECT
   STRUCT(
     'Alice' AS name,
@@ -2068,7 +1917,7 @@ SELECT
 
 结果逻辑：
 
-```
+```json
 {
   "customer": {
     "name": "Alice",
@@ -2135,8 +1984,7 @@ BigQuery
     
 - 支持不同写入 Stream。
     
-- 支持 Exactly-once 写入语义（Committed Stream + Offset）。
-    
+- 支持 Exactly-once 写入语义（Committed Stream + Offset）。 
 
 ### Data Transfer Service
 
@@ -2159,9 +2007,9 @@ BigQuery
 适合：
 
 - 定期导入数据。
-    
+
 - 定时同步数据。
-    
+
 - 不想自己开发完整数据 Pipeline 的场景。
     
 

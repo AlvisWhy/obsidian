@@ -56,7 +56,68 @@ view table incremental ephemeral(sub query pieces, temporary need) snapshot
 - `table`：保存查询结果，每次重新构建整张表。
     
 - `incremental`：保存查询结果，只处理新增或更新的数据。
-    
+
+```SQL
+{{
+config :
+"materialized": incremental
+}}
+SELECT * FROM 
+{{ source('landing', 'order_incremental')}}
+
+{% if is_incremental() %}
+where created_at >=  (select coalesce(max(created_at) ,'1900-01-01') from {{ this }})
+{% endif %}
+```
+for dbt run --full-refresh, it will bypass the incremental configuration
+
+by setting, an upsert will happen 
+```sql
+{{
+	config( :
+		"materialized": incremental
+		unique_key = 'id'
+	)
+}}
+
+```
+
 - `ephemeral`：不创建数据库对象，作为 CTE 嵌入下游 SQL。
     
 - `snapshot`：追踪数据历史变化，保存数据过去和现在的版本。
+```SQL
+
+{% snapshot product_snapshot %}
+{{
+	config(
+		target_schema='bronze',
+		strategy='timestamp',
+		unique_key='id'
+		updated_at='created_at'
+	)
+}}
+	select * from {{ source('landing', 'product') }}
+{% endsnapshot %}
+```
+
+DBT test
+```shell
+dbt test --select "test_type:generic"
+dbt test --select "test_type:singular"
+```
+
+```yml
+version: 2
+
+snapshots:
+	- name: products_snapshot
+	  columns:
+		  - name: id
+		    tests:
+			    - unique:
+				      config:
+					      severity: error
+					      error_if: '>1000'
+					      where: "dbt_valid_to is null"
+					      store_failures: true | false
+```

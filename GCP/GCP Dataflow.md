@@ -2812,11 +2812,7 @@ Dataflow 负责分布式数据处理与 Pipeline 编排，不应将其等同于�
 
 ## 9.2 BigQuery 与 Gemini 集成
 
-你的笔记中还有一组 BigQuery ML Remote Model 的例子。
-
-需要区分：
-
-**这是 BigQuery 与 Gemini 的集成，不是 Dataflow 本身的 ML API。**
+ BigQuery 与 Gemini 的集成，不是 Dataflow 本身的 ML API。
 
 ### 创建 GCS 图片 External Table
 
@@ -3219,11 +3215,7 @@ gcloud pubsub subscriptions seek my-sub \
 
 ## 10.8 Snapshot Retention
 
-笔记记录：
-
 Dataflow Snapshot 的保留时间为 7 天。
-
-这个数值需要根据具体 Snapshot 类型及当前服务规则核实，不应将其作为所有 Snapshot 类型通用的固定规则。
 
 ## 10.9 Flex Templates
 
@@ -3275,7 +3267,7 @@ Flex Template 可以让用户通过参数启动已经打包好的 Pipeline。
 
 三种常见方案：
 
-### 方案 1：完全停止旧 Pipeline，再启动新 Pipeline
+### 方案 1：完全停止旧 Pipeline，再启动新 Pipeline（drain/snapshot for stateful pipeline）
 
 ```text
 Stop Old Pipeline

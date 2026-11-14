@@ -1,7 +1,5 @@
 # Module 1. PySpark Architecture & Execution Fundamentals
 
-虽然你的笔记主要是 Transformation API，但在面试中，面试官通常会先考察你是否理解 Spark 的执行机制。
-
 ## 1.1 Spark Architecture
 
 Spark 主要包含三个核心角色：

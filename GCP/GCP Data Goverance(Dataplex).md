@@ -19,16 +19,6 @@ Data Governance（数据治理）是对企业数据进行统一管理，确保�
 
 数据治理不只是给数据添加标签，还包括数据目录、元数据管理、数据质量、访问控制、数据血缘和生命周期管理。
 
-面试问题
-
-1. What is data governance, and why is it important?
-    
-2. What is the difference between data governance and data management?
-    
-3. How do you ensure data discoverability, quality, and security in a data lake?
-    
-4. What is metadata management, and how does it support data governance?
-    
 
 ## 2. Dataplex 与 Knowledge Catalog
 
@@ -303,7 +293,7 @@ Knowledge Catalog 支持通过 Data Quality Scan 对 BigQuery 表执行质量检
 
 ### 4.3 CloudDQ YAML Specification
 
-你记录的 CloudDQ YAML 属于 Knowledge Catalog 传统 Data Quality Task 的配置方式。
+CloudDQ YAML 属于 Knowledge Catalog 传统 Data Quality Task 的配置方式。
 
 YAML 主要包含四个部分：
 
@@ -368,16 +358,6 @@ threshold: 0.85
     
 - `threshold: 0.85`：要求至少 85% 的被检查记录符合规则。
     
-
-注意：你记录的 YAML 片段只展示了 `rules` 和 `postScanActions`，并没有展示完整的四个配置部分。`postScanActions.bigqueryExport` 用于将扫描结果导出到 BigQuery，不是上述四个核心规则配置部分。
-
-另外，CloudDQ YAML 属于传统 Data Quality Task 的配置方式。Google 当前文档将这类任务标记为 legacy offering，并建议新项目优先考虑内置的 Auto Data Quality 能力。两者不要混为一谈。
-
-![](https://www.google.com/s2/favicons?domain=https://docs.cloud.google.com&sz=32)
-
-Google Cloud Documentation
-
-+1
 
 ### 4.4 Data Quality 与 Data Profiling 的区别
 

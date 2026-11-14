@@ -121,3 +121,34 @@ snapshots:
 					      where: "dbt_valid_to is null"
 					      store_failures: true | false
 ```
+
+dbt_utils.expression_is_true
+dbt_expectations package
+```yml
+tests:
+	- dbt_expectations.expect_table_columns_to_match_set:
+		column_list: ['']
+```
+
+Unit test
+Use yml to define the unit test
+```yml
+versoin: 2
+
+unit_tests:
+	- name: test_order_amount_calc
+	  model: silver_order
+	  given:
+		  - input: ref{'bronze_order'}
+		    format: csv
+		    rows: |
+			    id,quantity,unit_price
+			    1,10,10.00
+			    2,2,5.00
+	 expect:
+		format: csv
+		rows: |
+			id, order_amount
+			1,1000.00
+			2,10.00
+```

@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "GSNA_Project/housing intelligence project.md",
+                "file": "GCP/GCP Data Engineer Services.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "housing intelligence project"
+              "title": "GCP Data Engineer Services"
             }
           }
         ]
@@ -106,7 +106,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "GSNA_Project/housing intelligence project.md",
+                "file": "GCP/GCP Data Engineer Services.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -197,8 +197,11 @@
   },
   "active": "3924df99a475bcc3",
   "lastOpenFiles": [
-    "Databricks/SPARK Core Structure.md",
+    "GCP/GCP Data Goverance(Dataplex).md",
+    "GCP/GCP IAM and security.md",
+    "GCP/GCP Dataflow.md",
     "GSNA_Project/housing intelligence project.md",
+    "Databricks/SPARK Core Structure.md",
     "Databricks/Pyspark.md",
     "Apache Iceberg/Questions.md",
     "Apache Iceberg/Apache Iceberg.md",
@@ -209,10 +212,7 @@
     "ES/API.md",
     "dbt/dbt.md",
     "GCP/GCP Streaming Data.md",
-    "GCP/GCP Data Goverance(Dataplex).md",
     "Databricks/Databricks Overall.md",
-    "GCP/GCP Dataflow.md",
-    "GCP/GCP IAM and security.md",
     "GCP/GCP Storage.md",
     "GCP/GCP Data Engineer Services.md",
     "python basic/python.md",

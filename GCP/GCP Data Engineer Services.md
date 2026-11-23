@@ -1216,6 +1216,10 @@ CAP 包含：
 
 Spanner 的一个重要特性是通过分布式同步复制和 TrueTime 提供 External Consistency（外部一致性）。
 
+一致性问题
+
+strong read: 读最新已提交数据/ stale read：运行读旧数据
+read-write transaction: 读写锁协调并发 /read only transaction: 一致性读取
 ### Table Interleaving
 
 Interleaved Table 的目的是将父表和子表按照主键关系组织，使相关数据在存储上具有更好的 locality。

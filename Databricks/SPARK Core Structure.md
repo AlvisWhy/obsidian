@@ -1,6 +1,5 @@
 
-
-这份笔记建议按照 Spark 的执行链路来学习，而不是按照 API 名称零散记忆：
+Spark 的执行链路：
 
 1. Spark 架构与资源管理：Driver、Executor、Cluster Manager、Deployment Mode
     
@@ -323,9 +322,11 @@ DataFrame 可以理解为：
 > A distributed collection of rows organized into named columns with a schema.
 
 例如：
-
-```
-df = spark.read.format("csv") \    .option("header", True) \    .option("inferSchema", True) \    .load("/data/orders.csv")
+```python
+df = spark.read.format("csv") \    
+		.option("header", True) \    
+		.option("inferSchema", True) \   
+		.load("/data/orders.csv")
 ```
 
 DataFrame 的优势：
@@ -337,7 +338,6 @@ DataFrame 的优势：
 - Tungsten / Whole-Stage Code Generation 等执行优化可以发挥作用。
     
 - 支持 SQL 和 DataFrame API。
-    
 
 ### Dataset
 
@@ -345,34 +345,36 @@ Dataset 是带有静态类型约束的数据抽象，主要用于 Scala / Java�
 
 PySpark 中主要使用 DataFrame，不提供与 Scala Dataset 相同的强类型 Dataset API。
 
-修正原笔记：
-
-> DataFrame is a dataset with datatype of row.
-
 可以理解为 DataFrame 在概念上接近 `Dataset[Row]`，但不应该把 Python DataFrame 和 Scala 的强类型 Dataset 混为一谈。
 
 ## 2.2 SparkSession 与 SparkContext
 
 Spark 2.0 以后，SparkSession 成为结构化数据处理的主要入口。
 
-```
-from pyspark.sql import SparkSessionspark = SparkSession.builder \    .appName("DataEngineering") \    .getOrCreate()
+```python
+from pyspark.sql import SparkSession
+
+	spark = SparkSession.builder
+			.appName("DataEngineering")
+			.getOrCreate()
 ```
 
-|API|作用|
-|---|---|
-|SparkContext|Spark Core 的入口，负责底层 RDD 和集群通信|
-|SQLContext|旧版 SQL / DataFrame 入口|
-|HiveContext|旧版 Hive 集成入口|
-|SparkSession|统一入口，支持 DataFrame、SQL、Catalog、Hive 集成等|
+| API          | 作用                                     |     |
+| ------------ | -------------------------------------- | --- |
+| SparkContext | Spark Core 的入口，负责底层 RDD 和集群通信          |     |
+| SQLContext   | 旧版 SQL / DataFrame 入口                  |     |
+| HiveContext  | 旧版 Hive 集成入口                           |     |
+| SparkSession | 统一入口，支持 DataFrame、SQL、Catalog、Hive 集成等 |     |
 
 SparkSession 可以通过：
 
-```
+```python
 spark.sparkContext
 ```
 
 访问 SparkContext。
+
+SparkContext 更偏向于底层 RDD 和集群执行：
 
 面试重点：
 
@@ -390,8 +392,11 @@ Narrow Transformation
 
 例如：
 
-```
-df.select("id", "name")df.filter("age > 18")df.withColumn("total", col("price") * col("quantity"))df.drop("unused_column")
+```python
+df.select("id", "name")
+df.filter("age > 18")
+df.withColumn("total", col("price") * col("quantity"))
+df.drop("unused_column")
 ```
 
 这些操作通常可以在当前 Partition 内完成。
@@ -402,20 +407,18 @@ Wide Transformation
 
 例如：
 
-```
-df.groupBy("country").count()df1.join(df2, "id")df.distinct()
+```python
+df.groupBy("country").count()
+df1.join(df2, "id")
+df.distinct()
 ```
 
 需要注意：
 
 - `join()` 不一定是 Wide Transformation。
-    
 - Broadcast Join 通常不需要对两侧数据进行 Shuffle。
-    
 - 某些 Join 可以通过已有的 Partitioning 避免 Shuffle。
-    
 - 是否发生 Shuffle 应看实际 Physical Plan，而不是只看 API 名称。
-    
 
 ### Action
 
@@ -423,14 +426,16 @@ Action 会触发计算。
 
 常见操作：
 
-```
-df.collect()df.take(10)df.show()df.count()df.write.format("parquet").save("/output")
+```python
+df.collect()
+df.take(10)
+df.show()
+df.count()
+df.write.format("parquet").save("/output")
 ```
 
 `read()` 通常不是 Action。
-
 它会创建 DataFrame / Logical Plan；真正的数据扫描通常在后续 Action 执行时发生。
-
 `write()` 则会触发实际写入计算。
 
 ## 2.4 Spark 的执行层级：Job → Stage → Task
@@ -460,8 +465,10 @@ Spark Application
 
 例如：
 
-```
-df = spark.read.parquet("/orders")result = df.groupBy("country").count()result.show()
+```python
+df = spark.read.parquet("/orders")
+result = df.groupBy("country").count()
+result.show()
 ```
 
 大致执行过程：
@@ -477,31 +484,25 @@ df = spark.read.parquet("/orders")result = df.groupBy("country").count()result.s
 5. 每个 Stage 根据 Partition 数创建 Task。
     
 6. Executor 执行 Task。
-    
 
 ### Stage 与 Shuffle
 
-你原来的笔记：
-
 > Driver will break the plan after each wide dependency.
-
-这是一个很好的理解方式。
 
 更准确地说：
 
 - Shuffle 通常形成 Stage Boundary。
-    
 - 一个 Stage 内可以执行多个 Narrow Transformation。
-    
 - Stage 之间通过 Shuffle 文件传递中间数据。
-    
 - 下游 Stage 需要等待上游 Stage 的 Shuffle 输出满足执行条件。
     
 
 例如：
 
-```
-df.filter(col("amount") > 100) \  .groupBy("country") \  .sum("amount")
+```python
+df.filter(col("amount") > 100)
+	.groupBy("country")
+	.sum("amount")
 ```
 
 可以简化为：
@@ -555,11 +556,9 @@ Q5. Does every join cause a shuffle?
 
 ## 3.1 Spark SQL 的执行流程
 
-你的笔记中的顺序基本正确，但需要区分 Catalyst 的优化过程和 AQE 的运行时优化过程。
+需要区分 Catalyst 的优化过程和 AQE 的运行时优化过程。
 
 ![Apache Spark’s Logical and Physical Plans Using Explain() Method](https://images.openai.com/static-rsc-4/2Y0DVqmWK0KLCqmni1qt7rAp8QdpAKgAVMZOM05kmMlC6gNCXrqnJ-qat-O9BZtCderRvHE6o9FoIV4EnnTRCUAZqeH69_bEksF6PnpIsfh6EY5_oq13JiqR2efdjnqlTmaJ4VJsJAdJ1kP696HYCxLQtmFaky2iVkCtjjv1vxo?purpose=inline)
-
-[linkedin.com](https://www.linkedin.com/pulse/apache-sparks-logical-physical-plans-using-explain-method-akruvala)
 
 完整流程：
 
@@ -594,7 +593,7 @@ Spark 先将 SQL 或 DataFrame API 转换为逻辑计划。
 
 例如：
 
-```
+```SQL
 SELECT customer_id, SUM(amount)
 FROM orders
 GROUP BY customer_id
@@ -603,36 +602,23 @@ GROUP BY customer_id
 此时 Spark 已经知道用户希望执行：
 
 - Scan
-    
 - Aggregate
-    
 
 但可能还没有确认：
 
 - `orders` 表是否存在。
-    
 - `customer_id` 是否存在。
-    
 - `amount` 的数据类型。
-    
 - `SUM()` 是否支持该数据类型。
-    
-
 ### 2. Analyzed Logical Plan
 
 Analyzer 负责解析和验证：
 
 - 表和 View 是否存在。
-    
 - Column 是否存在。
-    
 - Column 的 Data Type。
-    
 - Function 是否存在。
-    
 - Catalog 和 Schema 的引用是否正确。
-    
-
 ### 3. Optimized Logical Plan
 
 Catalyst 进行逻辑优化，例如：
@@ -654,82 +640,64 @@ Catalyst 进行逻辑优化，例如：
 Spark 将逻辑计划转换成可以实际执行的物理算子，例如：
 
 - `FileScan`
-    
 - `Filter`
-    
 - `Project`
-    
 - `HashAggregate`
-    
 - `Sort`
-    
 - `Exchange`
-    
 - `BroadcastHashJoin`
-    
 - `SortMergeJoin`
-    
-
 Physical Plan 会决定实际采用哪种 Join 算法、是否需要 Shuffle、是否需要 Sort 等。
 
 ### 5. AQE：运行时优化
 
 AQE（Adaptive Query Execution）在执行过程中利用运行时统计信息调整 Physical Plan。
-
 例如：
-
 - 合并小的 Shuffle Partitions。
-    
 - 拆分倾斜的 Shuffle Partitions。
-    
 - 根据实际数据量调整 Join Strategy。
     
 
-因此：
-
+因此
 > Catalyst 主要负责计划阶段的优化；AQE 可以根据运行时统计信息进一步调整执行计划。
 
 ## 3.2 如何查看执行计划？
 
-```
+```python
 df.explain()
 ```
 
 常用方式：
 
-```
-df.explain("simple")df.explain("extended")df.explain("formatted")df.explain("cost")
+```python
+df.explain("simple")
+df.explain("extended")
+df.explain("formatted")
+df.explain("cost")
 ```
 
 其中：
 
-|参数|作用|
-|---|---|
-|simple|主要显示 Physical Plan|
-|extended|显示 Logical Plan 和 Physical Plan 等信息|
-|formatted|更易阅读的结构化计划|
-|cost|显示统计信息和成本相关信息（如果可用）|
+| 参数        | 作用                                  |
+| --------- | ----------------------------------- |
+| simple    | 主要显示 Physical Plan                  |
+| extended  | 显示 Logical Plan 和 Physical Plan 等信息 |
+| formatted | 更易阅读的结构化计划                          |
+| cost      | 显示统计信息和成本相关信息（如果可用）                 |
 
 例如：
-
-```
+```python
 df1.join(df2, "id").explain("formatted")
 ```
 
 你需要重点识别：
 
 - `Exchange`：通常代表 Shuffle。
-    
 - `BroadcastExchange`：准备广播数据。
-    
 - `BroadcastHashJoin`：广播 Hash Join。
-    
 - `SortMergeJoin`：Sort Merge Join。
-    
 - `FileScan`：文件读取。
-    
 - `AdaptiveSparkPlan`：使用 AQE 的执行计划。
-    
 
 ## 3.3 面试问题
 
@@ -754,7 +722,6 @@ Q4. How would you investigate a slow Spark query?
 5. Review input file sizes and data skipping.
     
 6. Apply appropriate optimizations and compare the execution metrics.
-    
 
 # Module 4. Partition 与 Shuffle：Spark 并行计算的核心
 
@@ -777,17 +744,11 @@ DataFrame
 ```
 
 通常：
-
 - 一个 Task 处理一个 Partition。
-    
 - 一个 Stage 中的 Task 数量通常由该 Stage 的 Partition 数量决定。
-    
-- 多个 Executor 可以并行处理多个 Partition。
-    
+- 多个 Executor 可以并行处理多个 Partition
 - Partition 太少会导致资源利用率不足。
-    
 - Partition 太多会增加 Task 调度、文件管理等开销。
-    
 
 注意：Partition 不等于文件。
 
@@ -798,13 +759,11 @@ DataFrame
 Shuffle 是不同 Partition 之间重新分配数据的过程。
 
 例如：
-
-```
+```python
 df.groupBy("country").count()
 ```
 
 假设原始数据分布在 4 个 Partition：
-
 ```
 Partition 1: NL, DE, NL
 Partition 2: DE, FR, NL
@@ -825,44 +784,35 @@ Shuffle
 Shuffle 大致包含：
 
 1. Shuffle Write：上游 Task 将数据按照目标 Partition 规则写出。
-    
-2. Shuffle Read：下游 Task 读取所需的 Shuffle 数据。
-    
+2. Shuffle Read：下游 Task 读取所需的 Shuffle 数据.
 3. Network Transfer：数据可能需要跨 Executor / Node 传输。
-    
 4. Sorting / Aggregation：根据算子要求进一步处理数据。
-    
 
 Shuffle 成本通常来自：
 
 - 网络传输。
-    
 - 磁盘读写。
-    
 - 序列化和反序列化。
-    
 - 排序。
-    
 - 内存压力和 Spill。
-    
 
 ## 4.3 Repartition
 
 `repartition()` 会产生 Shuffle，可以增加或减少 Partition。
 
-```
+```python
 df = df.repartition(10)
 ```
 
 也可以指定列：
 
-```
+```python
 df = df.repartition(10, "customer_id")
 ```
 
 此时 Spark 通常使用 Hash Partitioning：
 
-\[ partitionId = hash(customerId) \bmod 10 \]
+\[ partitionId = hash(customerId) \ mod 10 \]
 
 相同 `customer_id` 的记录会进入相同的目标 Partition。
 
@@ -875,11 +825,10 @@ df = df.repartition(10, "customer_id")
 - 后续要按照某个 Join Key 或 Grouping Key 处理数据。
     
 - 希望重新分布数据。
-    
 
 ### repartitionByRange
 
-```
+```python
 df = df.repartitionByRange(10, "event_time")
 ```
 
@@ -890,15 +839,12 @@ Spark 会通过采样等机制估算范围边界，因此不代表每个 Partiti
 适用场景：
 
 - 时间范围查询。
-    
 - Range-based 数据处理。
-    
 - 希望数据按照某个字段的值域组织。
-    
 
 ## 4.4 Coalesce
 
-```
+```python
 df = df.coalesce(5)
 ```
 
@@ -921,32 +867,21 @@ df = df.coalesce(5)
 - 如果原始数据已经严重倾斜，直接 `coalesce()` 可能让倾斜更严重。
     
 - `coalesce()` 也有 `shuffle=True` 的选项，但这时就不再是简单的无 Shuffle 合并。
-    
 
 ## 4.5 如何选择 Partition 数量？
-
-你原来的笔记：
 
 > ideal size for each partition is 128–256 MB.
 
 这是一个常见的调优起点，不是 Spark 的强制标准。
 
 需要考虑：
-
 - 输入数据大小。
-    
 - Shuffle 数据大小。
-    
 - 每个 Task 的处理时间。
-    
 - Executor 的 CPU 和 Memory。
-    
 - 数据倾斜。
-    
 - 文件格式和压缩率。
-    
 - 查询算子的内存需求。
-    
 
 例如，假设 Shuffle 数据量为 200 GB，希望每个 Partition 大约 128 MB：
 
@@ -954,7 +889,7 @@ df = df.coalesce(5)
 
 可以设置：
 
-```
+```python
 spark.conf.set("spark.sql.shuffle.partitions", 1600)
 ```
 
@@ -973,7 +908,7 @@ spark.conf.set("spark.sql.shuffle.partitions", 1600)
 
 AQE 从 Spark 3.0 开始提供，是运行时执行计划优化机制。
 
-```
+```python
 spark.conf.set("spark.sql.adaptive.enabled", "true")
 ```
 
@@ -985,8 +920,10 @@ spark.conf.set("spark.sql.adaptive.enabled", "true")
 
 相关配置：
 
-```
-spark.sql.adaptive.coalescePartitions.enabledspark.sql.adaptive.advisoryPartitionSizeInBytesspark.sql.adaptive.coalescePartitions.initialPartitionNum
+```python
+spark.sql.adaptive.coalescePartitions.enabled
+spark.sql.adaptive.advisoryPartitionSizeInBytes
+spark.sql.adaptive.coalescePartitions.initialPartitionNum
 ```
 
 例如：
@@ -1001,28 +938,26 @@ After AQE:
 每个接近目标大小
 ```
 
-修正： `spark.sql.adaptive.coalescePartitions.minPartitionNum` 在不同 Spark 版本中的使用情况可能有变化；实际调优优先检查当前版本配置文档。不要把它当作必须配置的参数。
+ `spark.sql.adaptive.coalescePartitions.minPartitionNum` 在不同 Spark 版本中的使用情况可能有变化；实际调优优先检查当前版本配置文档。不要把它当作必须配置的参数。
 
 ### 2. Optimize Skew Join
 
 当某些 Partition 特别大，造成少数 Task 运行很久，AQE 可以识别并拆分倾斜 Partition。
 
-```
+```python
 spark.conf.set("spark.sql.adaptive.skewJoin.enabled", "true")
 ```
 
 常见默认判断配置：
 
-```
-spark.sql.adaptive.skewJoin.skewedPartitionFactorspark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes
+```python
+spark.sql.adaptive.skewJoin.skewedPartitionFactor
+spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes
 ```
 
-你记录的：
-
+例如：
 - 5 倍 median。
-    
 - 256 MB。
-    
 
 可以作为理解默认阈值的例子，但实际默认值和判断逻辑受 Spark 版本及配置影响。
 
@@ -1031,7 +966,6 @@ AQE 的倾斜 Join 优化通常需要同时考虑：
 - Partition 大小超过绝对阈值。
     
 - Partition 大小相对于中位数足够大。
-    
 
 ### 3. Dynamically Switch Join Strategy
 
@@ -1103,14 +1037,22 @@ Local Shuffle Reader 是 AQE 的一种优化。
 
 PySpark 示例：
 
-```
-from pyspark.sql.functions import (    col, when, floor, rand, lit)df_salted = df.withColumn(    "salt",    when(col("customer_id") == 100,         floor(rand() * 4))    .otherwise(lit(0)))
+```python
+from pyspark.sql.functions import ( col, when, floor, rand, lit)
+df_salted = df.withColumn( "salt", 
+	when(col("customer_id") == 100,         
+	floor(rand() * 4))
+	.otherwise(lit(0)))
 ```
 
 Join 时需要让另一侧小表中对应的 Key 复制到所有 Salt 值：
 
-```
-from pyspark.sql.functions import explode, arraysalts = array(    lit(0), lit(1), lit(2), lit(3))small_salted = small_df.withColumn(    "salt",    explode(salts))result = df_salted.join(    small_salted,    ["customer_id", "salt"],    "inner")
+```python
+from pyspark.sql.functions import explode, array
+
+salts = array(lit(0), lit(1), lit(2), lit(3))
+small_salted = small_df.withColumn( "salt", explode(salts))
+result = df_salted.join(small_salted, ["customer_id", "salt"], "inner")
 ```
 
 注意：
@@ -1122,7 +1064,6 @@ from pyspark.sql.functions import explode, arraysalts = array(    lit(0), lit(1)
 - 如果对所有 Key 都复制，可能导致不必要的开销。
     
 - 对非 Join 聚合，也可以采用局部聚合、拆分热点 Key、二次聚合等策略。
-    
 
 方法三：Broadcast Join
 
@@ -1134,7 +1075,7 @@ from pyspark.sql.functions import explode, arraysalts = array(    lit(0), lit(1)
 
 ## 4.8 REBALANCE Hint
 
-```
+```python
 df.hint("REBALANCE")
 ```
 
@@ -1149,7 +1090,6 @@ REBALANCE 主要用于改善输出 Partition 的数据分布，特别是写文�
 - `REBALANCE`：目标是改善输出 Partition 的平衡性，不是简单地“按照文件大小均匀分”。
     
 - REBALANCE 不保证每个输出文件大小完全相等。
-    
 
 ## 4.9 面试问题
 

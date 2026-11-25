@@ -1105,14 +1105,20 @@ Q5. What are the three main optimizations provided by AQE?
 
 Q6. What is the difference between repartition and rebalance?
 
+> REBALANCE is a Spark SQL partitioning hint used to balance the sizes of output partitions. It is particularly useful for avoiding skewed output partitions and generating more evenly sized files when writing data. Unlike REPARTITION, which focuses on redistributing data into a specified number of partitions, REBALANCE focuses on balancing partition sizes. It relies on Adaptive Query Execution.
+
+**补充一个容易考的细节：**
+Spark 的 `REBALANCE` Hint 需要开启 AQE 才能生效；如果 AQE 没有开启，Spark 会忽略这个 Hint。
+
 # Module 5. Join Strategies：Spark Join 优化
 
 ## 5.1 Broadcast Hash Join
 
 当一侧数据集足够小时，可以将小表广播到所有 Executor。
 
-```
-from pyspark.sql.functions import broadcastresult = df_large.join(    broadcast(df_small),    "id",    "inner")
+```python
+from pyspark.sql.functions import broadcast
+result = df_large.join(broadcast(df_small), "id", "inner")
 ```
 
 执行逻辑：
@@ -1127,11 +1133,6 @@ from pyspark.sql.functions import broadcastresult = df_large.join(    broadcast(
     
 5. 大表 Partition 可以直接在本地与小表进行 Join。
     
-
-![[Spark] BroadCast Hash Join(BHJ) / Shuffle Sort Merge Join(SMJ)](https://images.openai.com/static-rsc-4/Z4RR3rjAa0WLWk5LGtS0E2-6pO-ggB-7Oz1jpTXY390Stbn7wLnvKm7cKFfFtUpcNk3pCFbdZe03ARbktb5zzX8HPd10McYEQUnwvWDZlAwo8FYSumUcmCkVsFhg4dNj_nkNgM39Ww_EVrwc9PXMyec84W7dpNRPgbDL-QS4ykY?purpose=inline)
-
-[yeo0.tistory.com](https://yeo0.tistory.com/entry/Spark-BroadCast-Hash-JoinBHJ-Shuffle-Sort-Merge-JoinSMJ)
-
 优点：
 
 - 避免大表和小表之间的 Shuffle。
@@ -1139,8 +1140,7 @@ from pyspark.sql.functions import broadcastresult = df_large.join(    broadcast(
 - 通常速度快。
     
 - 适合 Fact Table + Small Dimension Table。
-    
-
+  
 风险：
 
 - 小表过大，广播会增加网络和内存压力。
@@ -1148,7 +1148,6 @@ from pyspark.sql.functions import broadcastresult = df_large.join(    broadcast(
 - 每个 Executor 都需要持有广播数据。
     
 - 过大的 Broadcast 可能导致 Driver 或 Executor 内存问题。
-    
 
 ## 5.2 Sort Merge Join
 
@@ -1167,29 +1166,20 @@ from pyspark.sql.functions import broadcastresult = df_large.join(    broadcast(
 
 ![Spark Join Strategies Explained: Sort Merge Join](https://images.openai.com/static-rsc-4/5cp98qv_9lRiUU1jS0Cl7LZM4gMmmau20kj8Heat3OqIndiGiOHiEvVnmlPTPWAaV8D2Ldl6lkR0JJQfwHr8e6M8hKZpni4_xmHPPiEFIr-p2-_jnXWPuTSANifIKwani7Olx5LKLyroGhvAxTBS5Ew30vqMfsFDujvpNrMziLY?purpose=inline)
 
-[canadiandataguy.com](https://www.canadiandataguy.com/p/spark-join-strategies-explained-sort)
 
 例如：
-
-```
+```python
 df1.join(df2, "customer_id")
 ```
-
 适用：
 
 - 两侧数据较大。
-    
 - Join Key 可排序。
-    
 - 不适合直接广播其中一侧。
-    
 
-缺点：
-
+缺点
 - Shuffle 成本高。
-    
 - Sort 也有 CPU 和内存开销。
-    
 
 ## 5.3 Shuffle Hash Join
 
@@ -1200,9 +1190,7 @@ df1.join(df2, "customer_id")
 2. 在每个 Partition 内构建一侧数据的 Hash Table。
     
 3. 使用另一侧数据进行匹配。
-    
 
-```
 Shuffle
   |
   v
@@ -1211,14 +1199,13 @@ Partition A
   +-- Build Hash Table
   |
   +-- Probe with Other Side
-```
+
 
 它通常适用于每个 Shuffle Partition 内 Build Side 足够小、能放入内存的情况。
 
-修正： 不应该只因为一侧 DataFrame 总体较小就认为 Shuffle Hash Join 一定合适；需要看 Shuffle 后每个 Partition 的数据量和内存情况。
+不应该只因为一侧 DataFrame 总体较小就认为 Shuffle Hash Join 一定合适；需要看 Shuffle 后每个 Partition 的数据量和内存情况。
 
 ## 5.4 三种 Join 的对比
-
 |Join|Shuffle|Sort|Hash Table|适用场景|
 |---|---|---|---|---|
 |Broadcast Hash Join|通常避免 Join Shuffle|通常不需要|是|一侧很小|
@@ -1228,7 +1215,6 @@ Partition A
 ## 5.5 AQE 如何优化 Join？
 
 例如：
-
 ```
 初始统计信息：
 Table A = 10 GB
@@ -1248,13 +1234,13 @@ AQE：
 
 ## 5.6 Join Hints
 
-```
+```python
 df1.join(df2.hint("broadcast"), "id")
 ```
 
 SQL：
 
-```
+```SQL
 SELECT /*+ BROADCAST(b) */
     *
 FROM large_table a
@@ -1287,8 +1273,6 @@ Q5. How would you optimize a Join between a 500 GB fact table and a 10 MB dimens
 
 # Module 6. Memory Management：Spark 内存管理
 
-这是原笔记中需要修正最多的模块之一。
-
 ## 6.1 Driver Memory
 
 Driver 负责：
@@ -1308,13 +1292,13 @@ Driver 负责：
 
 常见配置：
 
-```
+```shell
 --driver-memory 4G
 ```
 
 Driver 可能因为以下原因 OOM：
 
-```
+```python
 df.collect()
 ```
 
@@ -1324,8 +1308,10 @@ df.collect()
 
 更安全的做法：
 
-```
-df.show(20)df.take(100)df.limit(1000).toPandas()
+```python
+df.show(20)
+df.take(100)
+df.limit(1000).toPandas()
 ```
 
 但 `toPandas()` 仍然会把数据收集到 Driver，因此只适合足够小的数据集。
@@ -1336,7 +1322,7 @@ Executor 是真正执行 Task 的地方。
 
 例如：
 
-```
+```shell
 --executor-memory 10G
 --executor-cores 4
 --num-executors 10
@@ -1360,7 +1346,7 @@ Executor Container Memory
 
 ### 1. JVM Heap
 
-```
+```python
 spark.executor.memory
 ```
 
@@ -1372,12 +1358,11 @@ spark.executor.memory
     
 - 用户创建的 JVM 对象。
     
-- Spark 内部对象和元数据。
-    
+- Spark 内部对象和元数据。    
 
 ### 2. Memory Overhead
 
-```
+```python
 spark.executor.memoryOverhead
 ```
 
@@ -1392,16 +1377,14 @@ spark.executor.memoryOverhead
 - Native Libraries。
     
 - 其他非 Heap 使用。
-    
-
-修正：
 
 Memory Overhead 不是专门的 Python Memory，也不是所有 Python 数据都会自动单独放在一个独立的 PySpark Memory Pool 中。
 
 ### 3. Off-Heap Memory
 
 ```
-spark.memory.offHeap.enabledspark.memory.offHeap.size
+spark.memory.offHeap.enabled
+spark.memory.offHeap.size
 ```
 
 Off-Heap 是 JVM Heap 之外的内存使用机制。
@@ -1409,7 +1392,11 @@ Off-Heap 是 JVM Heap 之外的内存使用机制。
 开启后，可以让 Spark 使用配置的 Off-Heap Memory。
 
 它并不意味着所有 Spark 缓存都会自动转移到 Off-Heap。
+**① 减少 GC 压力**
+**② 提高数据处理效率**
+**③ 用于存储和处理大型数据结构**
 
+Off-heap memory is memory allocated outside the JVM heap. Spark can use it to store and process data without relying entirely on JVM heap objects. Its main benefits are reducing garbage collection overhead and improving memory efficiency, especially for large-scale data processing. However, off-heap memory still needs explicit memory management and must be accounted for in the executor's total memory allocation.
 ### 4. PySpark Memory
 
 ```
@@ -1417,7 +1404,6 @@ spark.executor.pyspark.memory
 ```
 
 可以为 Python Worker 设置内存限制 / 预算。
-
 如果没有单独配置，Python Worker 的内存通常需要纳入 Container 的 Memory Overhead 预算。
 
 ## 6.3 Spark Unified Memory Management
@@ -1426,16 +1412,27 @@ Spark 的 Execution Memory 和 Storage Memory 采用 Unified Memory Management�
 
 主要参数：
 
-```
-spark.memory.fractionspark.memory.storageFraction
+```python
+spark.memory.fraction
+spark.memory.storageFraction
 ```
 
 默认理解：
 
-- `spark.memory.fraction` 通常为 0.6。
-    
-- `spark.memory.storageFraction` 通常为 0.5。
-    
+- `spark.memory.fraction` 通常为 0.6。决定统一内存区域占 Executor 可用 JVM Heap 的比例。
+
+
+
+- `spark.memory.storageFraction` 通常为 0.5。决定统一内存区域中 Storage Memory 的保护比例
+
+**较高好处：**
+- Cache 数据更不容易被 Execution 驱逐。
+- 适合大量重复用缓存数据的场景。
+
+**较高坏处：**
+- Execution 可使用的受保护区域变小。
+- Join、Sort、Aggregation 可能更容易发生内存不足。
+- 可能增加 Spill（溢写磁盘），影响性能
 
 在 JVM Heap 中，Spark 会保留一部分 Reserved Memory，其余空间中有一部分属于 Spark Memory，另一部分属于 User Memory。
 
@@ -1444,13 +1441,13 @@ spark.memory.fractionspark.memory.storageFraction
 ```
 JVM Heap
    |
-   +-- Reserved Memory
+   +-- Reserved Memory（300MB）
    |
-   +-- Unified Spark Memory
+   +-- Unified Spark Memory（60%）
    |      |
-   |      +-- Execution Memory
+   |      +-- Execution Memory（50%）
    |      |
-   |      +-- Storage Memory
+   |      +-- Storage Memory （50%）
    |
    +-- User Memory
 ```
@@ -1460,30 +1457,21 @@ Execution Memory
 用于：
 
 - Shuffle。
-    
-- Sort。
-    
+- Sort
 - Join。
-    
 - Aggregation。
-    
 - 其他执行期间的内存需求。
-    
 
 Storage Memory
 
 用于：
 
 - Cache。
-    
-- Persist。
-    
+- Persist
 - 持久化 RDD / DataFrame 数据。
     
 
 ### Execution 与 Storage 的关系
-
-你的笔记中：
 
 > storage memory can not evict the data from execution memory; execution memory can evict data from storage memory.
 
@@ -1549,7 +1537,6 @@ GC 是 JVM 自动回收不再使用对象的机制。
 - Young Generation：新创建对象。
     
 - Old Generation：生命周期较长的对象。
-    
 
 常见 GC：
 
@@ -1575,15 +1562,12 @@ GC 可能导致 Stop-the-World Pause，即部分应用线程暂停。
 6. 选择合理的 Executor Memory 和 Executor Cores。
     
 7. 监控 GC Time 和 Executor 指标。
-    
 
 ### Kryo Serialization
 
+```python
+spark.conf.set( "spark.serializer", "org.apache.spark.serializer.KryoSerializer")
 ```
-spark.conf.set(    "spark.serializer",    "org.apache.spark.serializer.KryoSerializer")
-```
-
-修正：
 
 - Kryo 对 RDD 等对象序列化场景很有帮助。
     
@@ -1594,7 +1578,17 @@ spark.conf.set(    "spark.serializer",    "org.apache.spark.serializer.KryoSeria
 
 ## 6.6 Executor 大小如何选择？
 
-你原来的结论：
+在 Spark 集群中，**Container、Executor、Core 是三个不同层次的概念**。理解它们的关系，关键是理解 Spark 如何向 Cluster Manager 申请计算资源。
+
+先记住：
+
+- **Container**：集群分配给应用程序的资源隔离单元。
+- **Executor**：运行在 Worker 节点上的 Spark 工作进程。
+- **Core**：Executor 可以同时执行多少个 Task 的计算资源单位（逻辑 CPU Core）。
+
+ex:
+spark.executor.instances = 3
+spark.executor.cores = 4
 
 > Small Executor: GC frequency high, but pause low. Big Executor: GC frequency low, but pause high.
 
@@ -1610,17 +1604,16 @@ spark.conf.set(    "spark.serializer",    "org.apache.spark.serializer.KryoSeria
 实际选择要结合：
 
 - CPU / Memory 比例。
-    
+
 - Task 数量。
-    
+
 - Shuffle 数据规模。
-    
+
 - Python Worker 数量。
-    
+
 - GC Time。
-    
+
 - 节点网络和磁盘资源。
-    
 
 ## 6.7 面试问题
 
@@ -1629,12 +1622,59 @@ Q1. What is the difference between JVM Heap and Memory Overhead?
 Q2. What is the difference between Execution Memory and Storage Memory?
 
 Q3. What is spilling in Spark? Does spilling always prevent OOM?
+Spilling happens when Spark cannot keep all intermediate data in memory, so it writes some of that data to disk.
+
+For example, during sorting or aggregation, Spark may spill intermediate data to disk and process it in multiple batches.
+
+Spilling helps reduce memory pressure, but it does not always prevent OOM. Driver memory issues, Python worker memory issues, large object allocations, and container memory limits can still cause failures. Spilling also introduces disk I/O overhead and can reduce performance.
 
 Q4. Why can a Spark Executor run out of memory even when the JVM Heap is not full?
 
+> An Executor can run out of memory even when the JVM Heap is not full because the Executor also consumes memory outside the JVM Heap.
+> 
+> For example, PySpark uses separate Python worker processes, and Spark also uses native memory and direct buffers.
+> 
+> If the total container memory exceeds its configured limit, the cluster manager may terminate the Executor even though the JVM Heap still has available space.
+> 
+> I would check the executor memory configuration, **memory overhead**, Python worker usage, and container-level memory metrics.
+
 Q5. What causes Driver OOM and how would you prevent it?
 
+Driver OOM commonly happens when too much data is collected to the Driver, for example, using collect() or toPandas() on a large DataFrame.
+
+Other causes include large query plans, too many tasks, and large broadcast variables.
+
+To prevent it, I would avoid collecting large datasets, perform filtering and aggregation on Executors, write results directly to distributed storage, control the number of partitions, and increase Driver memory if necessary.
+
 Q6. How would you diagnose high GC time in Spark?
+
+**Spark GC troubleshooting workflow**
+
+1. **Check Spark UI → Executors**
+    
+    重点看：
+    
+    - GC Time
+    - Input / Shuffle Read
+    - Memory Used
+    - Storage Memory
+    - Failed Executors
+    
+2. **Compare GC Time with Task Duration**
+    
+    如果 GC Time 占 Task Duration 的比例很高，说明 JVM 花了大量时间在回收对象，而不是执行计算。
+    
+3. **Check Data Skew and Partition Size**
+    
+    检查是否存在少数特别大的 partitions，导致某些 Tasks 内存压力明显高于其他 Tasks。
+    
+4. **Check Caching**
+    
+    查看是否缓存了大量不再使用的 DataFrames，导致 Heap 中长期存活对象过多。
+    
+5. **Check GC Logs and Heap Dump**
+    
+    如果需要进一步定位，查看 GC 日志、Heap Dump 和对象分配情况，确认是大量临时对象还是长期存活对象。
 
 # Module 7. Cache、Persist 与数据存储
 
@@ -1642,51 +1682,40 @@ Q6. How would you diagnose high GC time in Spark?
 
 Cache 和 Persist 都用于保存中间计算结果，避免后续重复计算。
 
-```
+```python
 df.cache()
 ```
 
 等价于使用默认 Storage Level：
 
-```
+```python
 df.persist()
 ```
 
-在 PySpark DataFrame API 中，默认 Storage Level 通常为 `MEMORY_AND_DISK_DESER`（具体以版本和 API 为准）。
-
-修正原笔记：
-
-- 不要认为 DataFrame 的默认 Cache 一定是 `MEMORY_AND_DISK`。
-    
-- RDD 和 DataFrame 的默认 Storage Level 不完全相同。
-    
-- Storage Level 可能随 Spark 版本改变。
-    
+在 PySpark DataFrame API 中，默认 Storage Level 通常为 `MEMORY_AND_DISK_DESER`
 
 ## 7.2 Storage Levels
 
-|Storage Level|含义|
-|---|---|
-|MEMORY_ONLY|只存内存，放不下的 Block 后续需要重新计算|
-|MEMORY_AND_DISK|内存不足时将部分 Block 放磁盘|
-|DISK_ONLY|只存磁盘|
-|MEMORY_ONLY_2|内存保存两个副本|
-|MEMORY_AND_DISK_2|内存和磁盘保存两个副本|
-|OFF_HEAP|使用配置的 Off-Heap 存储|
+| Storage Level     | 含义                       |
+| ----------------- | ------------------------ |
+| MEMORY_ONLY       | 只存内存，放不下的 Block 后续需要重新计算 |
+| MEMORY_AND_DISK   | 内存不足时将部分 Block 放磁盘       |
+| DISK_ONLY         | 只存磁盘                     |
+| MEMORY_ONLY_2     | 内存保存两个副本                 |
+| MEMORY_AND_DISK_2 | 内存和磁盘保存两个副本              |
+| OFF_HEAP          | 使用配置的 Off-Heap 存储        |
 
 注意：
-
 - `_SER` 等旧式 Storage Level 的可用性和推荐程度取决于 Spark 版本。
-    
 - PySpark 的 StorageLevel API 与 Scala API 不完全相同。
-    
 - 不要把 `MEMORY_ONLY_2` 理解为“自动创建容灾备份的通用机制”，它是数据 Block 的副本存储策略。
-    
 
 ## 7.3 Cache 的实际执行
 
-```
-df = spark.read.parquet("/orders")df_cached = df.cache()df_cached.count()
+```python
+df = spark.read.parquet("/orders")
+df_cached = df.cache()
+df_cached.count()
 ```
 
 `cache()` 本身是 Lazy 的。
@@ -1696,13 +1725,12 @@ df = spark.read.parquet("/orders")df_cached = df.cache()df_cached.count()
 如果缓存空间不足：
 
 - MEMORY_ONLY：无法缓存的 Block 可能在后续需要时重新计算。
-    
-- MEMORY_AND_DISK：无法放入内存的 Block 可以写入磁盘。
-    
+- MEMORY_AND_DISK：无法放入内存的 Block 可以写入磁盘
+
 
 取消缓存：
 
-```
+```python
 df_cached.unpersist()
 ```
 
@@ -1711,24 +1739,16 @@ df_cached.unpersist()
 适用场景：
 
 - 一个昂贵的 DataFrame 被多个下游任务重复使用。
-    
-- 多次执行不同聚合。
-    
+- 多次执行不同聚合
 - 迭代式算法。
-    
 - 需要避免重复读取和计算。
-    
 
 不适用场景：
 
 - DataFrame 只使用一次。
-    
 - 数据非常大，缓存成本高。
-    
 - 上游计算非常简单。
-    
 - Cache 会挤占 Execution Memory，导致其他任务变慢。
-    
 
 # Module 8. Partition Pruning、Predicate Pushdown 与 DPP
 
@@ -1749,7 +1769,7 @@ year=2026/month=02/
 
 查询：
 
-```
+```SQL
 SELECT *
 FROM orders
 WHERE year = 2026
@@ -1779,19 +1799,13 @@ WHERE amount > 100
 如果 Parquet 文件包含相关统计信息，Spark 可以利用文件级统计信息跳过不可能满足条件的数据文件或 Row Groups。
 
 常见优化：
-
 - Partition Pruning。
-    
 - Parquet / ORC Filter Pushdown。
-    
 - Data Skipping。
-    
-
-修正： 不能简单地把“某些表达式不能 Pushdown”理解为绝对规则。是否能下推，取决于数据源、表达式、函数支持和 Catalyst 优化结果。
 
 例如：
 
-```
+```SQL
 WHERE UPPER(name) = 'ALICE'
 ```
 
@@ -1800,17 +1814,12 @@ WHERE UPPER(name) = 'ALICE'
 ## 8.3 Dynamic Partition Pruning（DPP）
 
 DPP 主要用于 Join 场景。
-
 例如：
-
 - Fact Table 按 `customer_id` 分区。
-    
 - Dimension Table 过滤出少数 `customer_id`。
-    
 - 两张表按照 `customer_id` Join。
-    
 
-```
+```SQL
 SELECT *
 FROM fact_sales f
 JOIN dim_customer d
@@ -1821,32 +1830,28 @@ WHERE d.country = 'NL'
 执行逻辑：
 
 1. 先过滤 Dimension Table。
-    
 2. 得到符合条件的 Join Key。
-    
 3. 将 Join Key 用于动态过滤 Fact Table。
-    
 4. 跳过不相关的 Fact Table Partition。
     
 
 ![What is Dynamic Partition Pruning in Apache Spark 3.x ?](https://images.openai.com/static-rsc-4/9ZKJ536VpRLSAIFzw-m8PvbA5dWqJq1eVRrfk9byN4jCQqQ2P4RHqG2SLIwDKXRJ4-G1SCkRiyE2n7N7WyTcGzLF_1rWpRszY8Dwzh0X3fDfo5Vq56E_fLOCK9HoIkILFfJ8hoE7xriqGEWVku0erRly6hdlUcDySC885NIIENQ?purpose=inline)
 
-[linkedin.com](https://www.linkedin.com/pulse/what-dynamic-partition-pruning-apache-spark-3x-vitthal-mirji)
-
 关键前提：
-
 DPP 的有效性依赖于 Join Key 与大表分区列等条件的匹配，以及查询计划是否能应用该优化。不是所有 Join 都能使用 DPP。
 
 # Module 9. Bucketing、Z-ORDER 与 Liquid Clustering
 
 这部分需要把传统 Spark 技术与现代 Lakehouse 技术区分开。
-
 ## 9.1 Bucketing
 
-Bucketing 是将数据按照指定列的 Hash 值分配到固定数量的 Bucket。
+Bucketing 是将数据按照指定列的 Hash 值分配到固定数量的 Bucket。传统技术，使用场景相对少
 
-```
-df.write \    .bucketBy(8, "customer_id") \    .sortBy("customer_id") \    .saveAsTable("bucketed_orders")
+```python
+df.write \    
+	.bucketBy(8, "customer_id") \    
+	.sortBy("customer_id") \    
+	.saveAsTable("bucketed_orders")
 ```
 
 简化逻辑：
@@ -1856,60 +1861,40 @@ df.write \    .bucketBy(8, "customer_id") \    .sortBy("customer_id") \    .save
 目的：
 
 - 让相同 Key 的数据进入相同 Bucket。
-    
 - 在某些 Join / Aggregation 场景减少 Shuffle。
-    
 - 可以配合排序改善读取效率。
     
 
 但它有局限：
-
 - Bucket 数量固定。
-    
 - 需要表和查询的分布要求匹配。
-    
 - Spark 是否能利用 Bucketing 取决于物理计划和相关配置。
-    
 - 对云对象存储上的现代 Lakehouse 表，不一定是首选。
-    
-
-你记录的：
-
-> Number of buckets = Total Size of data / 128 MB
-
-不是通用公式。Bucket 数量需要根据数据量、查询模式、文件大小、并行度等综合决定。
 
 ## 9.2 Z-ORDER
 
 Z-ORDER 主要用于 Delta Lake 的数据布局优化。
-
 它让经常一起查询的列在物理数据布局上更接近，以改善 Data Skipping。
 
 例如：
 
-```
+```SQL
 OPTIMIZE orders
 ZORDER BY (customer_id, order_date)
 ```
 
 适合：
-
 - 经常按照某些字段过滤。
-    
 - 数据文件较多。
-    
 - 希望提升 Data Skipping 效果。
-    
 
 Z-ORDER 不是传统意义上的 B-Tree Index。
 
 ## 9.3 Liquid Clustering
 
 Liquid Clustering 是现代 Delta Lake 的数据布局方式。
-
 例如：
-
-```
+```SQL
 CREATE TABLE orders (
     order_id BIGINT,
     customer_id BIGINT,
@@ -1919,16 +1904,23 @@ CREATE TABLE orders (
 CLUSTER BY (customer_id, order_date);
 ```
 
+```SQL
+CREATE TABLE orders (
+    order_id BIGINT,
+    customer_id BIGINT,
+    order_date DATE
+)
+USING DELTA
+CLUSTER BY AUTO;
+```
+`CLUSTER BY AUTO` 允许 Databricks 根据 workload 自动选择和调整 Clustering Keys，不需要你手动指定具体列。
+
 它的优势：
 
 - 不要求预先固定传统 Partition。
-    
 - 支持随着数据变化重新组织布局。
-    
 - 更适合高基数过滤列。
-    
 - 可以减少手动管理分区和 Z-ORDER 的负担。
-    
 
 ## 9.4 三者比较
 
@@ -1937,6 +1929,7 @@ CLUSTER BY (customer_id, order_date);
 |Bucketing|Hash 分桶，优化部分 Join / Group By|是|
 |Z-ORDER|改善文件级数据布局与 Data Skipping|否|
 |Liquid Clustering|更灵活的聚类数据布局|否|
+**Z-ORDER 和 Bucketing 可以与 Partitioning 结合使用；Liquid Clustering 则可以独立使用，不要求先定义 Partition**
 
 面试重点：
 
@@ -1945,7 +1938,8 @@ CLUSTER BY (customer_id, order_date);
 - Bucketing 关注 Hash 分桶和分布。
     
 - Z-ORDER 关注多列数据的物理局部性。
-    
+**Z-ORDER 通常建议选择 1～4 个列，实际项目中 2～3 个比较常见。**
+
 - Liquid Clustering 提供更灵活的现代数据布局管理。
     
 
@@ -1967,8 +1961,10 @@ Q5. What is Liquid Clustering, and why might you choose it over traditional part
 
 Broadcast Variable 是只读共享变量，可以将较小的数据结构广播到 Executor。
 
-```
-lookup_map = {    "NL": "Netherlands",    "DE": "Germany",    "FR": "France"}broadcast_map = spark.sparkContext.broadcast(lookup_map)print(broadcast_map.value)
+```python
+lookup_map = {  "NL": "Netherlands",  "DE": "Germany",  "FR": "France"}
+
+broadcast_map = spark.sparkContext.broadcast(lookup_map)print(broadcast_map.value)
 ```
 
 主要特点：
@@ -1985,26 +1981,24 @@ lookup_map = {    "NL": "Netherlands",    "DE": "Germany",    "FR": "France"}bro
     
 
 注意：
-
 - Broadcast Variable 和 Broadcast Join 不是同一个概念。
-    
 - Broadcast Variable 是 Spark Core 的共享变量机制。
-    
 - Broadcast Join 是 Spark SQL 的 Join Strategy。
-    
 
 ## 10.2 Accumulators
 
 Accumulator 是一种分布式聚合变量。
 
-```
-bad_records = spark.sparkContext.longAccumulator(    "bad_records")
+```python
+bad_records = spark.sparkContext.longAccumulator( "bad_records")
 ```
 
 在执行逻辑中增加：
 
-```
-def check_record(row):    if row["amount"] is None:        bad_records.add(1)
+```python
+def check_record(row):    
+	if row["amount"] is None:        
+		bad_records.add(1)
 ```
 
 Driver 读取：
@@ -2016,11 +2010,8 @@ print(bad_records.value)
 适用：
 
 - 监控 Bad Records。
-    
 - 统计某些事件。
-    
 - Debug 和 Metrics。
-    
 
 修正：
 
@@ -2029,15 +2020,12 @@ Accumulator 不是严格意义上的通用分布式计数数据库。
 尤其要注意：
 
 - Transformation 中的 Accumulator 更新可能因为 Task Retry / 重复执行而出现非预期结果。
-    
 - 不应把它作为关键业务数据的唯一统计结果。
-    
 - 更可靠的业务计数应通过 DataFrame Aggregation 或持久化结果实现。
-    
 
 ## 10.3 Speculative Execution
 
-```
+```python
 spark.conf.set("spark.speculation", "true")
 ```
 
@@ -2046,22 +2034,14 @@ spark.conf.set("spark.speculation", "true")
 如果副本先完成，Spark 可以采用成功结果，并忽略较慢的副本。
 
 主要解决：
-
 - Straggler Tasks。
-    
 - 个别节点性能异常。
-    
 - 临时资源竞争。
-    
 
 修正：
-
 它不仅仅用于 Node Error，也不一定能解决数据倾斜。
-
 如果某个 Task 慢是因为它的 Partition 本身大得多，那么重新执行同一个 Task 可能还是很慢。
-
 另外，对外部系统写入等有副作用的 Task，要特别考虑重复执行带来的影响。
-
 # Module 11. Spark Scheduling：资源调度
 
 Spark 有两个不同层次的 Scheduling。
@@ -2090,46 +2070,29 @@ Spark Application 可以使用 Static Allocation 或 Dynamic Allocation。
 
 预先申请固定数量的 Executor。
 
-```
+```shell
 --num-executors 10
 ```
 
 优点：
 
 - 资源配置简单。
-    
 - 资源使用较稳定。
     
 
 缺点：
 
 - 空闲时仍可能占用资源。
-    
 - 不能灵活适应工作负载变化。
-    
 
 ### Dynamic Allocation
 
+```python
+spark.conf.set("spark.dynamicAllocation.enabled","true")
+spark.conf.set("spark.dynamicAllocation.minExecutors","2")
+spark.conf.set("spark.dynamicAllocation.maxExecutors","20")
+spark.conf.set("spark.dynamicAllocation.executorIdleTimeout", "60s")
 ```
-spark.conf.set("spark.dynamicAllocation.enabled", "true")spark.conf.set("spark.dynamicAllocation.minExecutors", "2")spark.conf.set("spark.dynamicAllocation.maxExecutors", "20")spark.conf.set("spark.dynamicAllocation.executorIdleTimeout", "60s")
-```
-
-主要逻辑：
-
-- Task 需求增加时，申请更多 Executor。
-    
-- Executor 空闲一段时间后，可以释放。
-    
-- 在不同工作负载之间提高资源利用率。
-    
-
-修正：
-
-你原来的：
-
-> executorIdleTimeout = 1s will request executor when 1s no resources
-
-是不正确的。
 
 `executorIdleTimeout` 是 Executor 空闲多久后可以被移除的时间阈值，不是申请 Executor 的等待时间。
 
@@ -2138,10 +2101,9 @@ spark.conf.set("spark.dynamicAllocation.enabled", "true")spark.conf.set("spark.d
 一个 Application 内可能同时存在多个 Job。
 
 默认情况下，Job 的调度通常采用 FIFO。
-
 如果希望多个 Job 更公平地共享资源，可以使用 FAIR Scheduler：
 
-```
+```python
 spark.conf.set("spark.scheduler.mode", "FAIR")
 ```
 
@@ -2157,13 +2119,8 @@ FIFO 可能导致 Job B 等待 Job A。
 FAIR Scheduler 可以让不同 Job 的 Task 更公平地获得资源。
 
 注意：
-
 - FAIR Scheduler 是 Application 内部 Job 调度机制。
-    
 - 它不是 Cluster Manager 层面的跨 Application 资源调度。
-    
-- 你笔记中的 Python Thread 示例是通过不同线程提交多个 Job 的一种方式；真正的并行度还取决于 Spark Scheduler 和资源情况。
-    
 
 ## 11.3 面试问题
 
@@ -2182,9 +2139,17 @@ Structured Streaming 是基于 Spark SQL Engine 构建的流处理引擎。
 它允许使用与 Batch DataFrame 类似的 API 处理不断到来的数据。
 
 例如：
+```python
+stream_df = spark.readStream \    
+	.format("json") \    
+	.schema(schema) \    
+	.load("/data/events")
 
-```
-stream_df = spark.readStream \    .format("json") \    .schema(schema) \    .load("/data/events")query = stream_df.writeStream \    .format("delta") \    .outputMode("append") \    .option("checkpointLocation", "/checkpoints/events") \    .start("/data/output")
+query = stream_df.writeStream \    
+	.format("delta") \    
+	.outputMode("append") \    
+	.option("checkpointLocation", "/checkpoints/events") \    
+	.start("/data/output")
 ```
 
 ## 12.1 Micro-batch Processing

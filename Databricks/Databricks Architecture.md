@@ -285,17 +285,8 @@ Databricks Account
 4. Metastore 提供统一的数据治理。
     
 5. 不同 Workspace 可以访问同一个 Catalog，但需要满足权限和 Workspace Binding 要求。
-    
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
-+1
 
 ## 2.2 Workspace-Catalog Binding
-
-这是你原来笔记里缺少的一个重要概念。
 
 默认情况下：
 
@@ -318,35 +309,26 @@ Workspace C (prod) ─── prod_catalog
 ```
 
 例如：
-
 - Dev Workspace 只能访问 dev_catalog。
-    
 - Prod Workspace 只能访问 prod_catalog。
-    
 - 即使某个用户拥有 prod_catalog 的 SELECT 权限，如果从没有绑定 prod_catalog 的 Dev Workspace 访问，仍然会被拒绝。
-    
 
 还可以将 Workspace 对 Catalog 的访问设置为 Read-only。
 
 面试重点：Workspace Binding 和 Privilege 是两个不同的访问控制层。
 
 - Privilege：决定用户可以对数据做什么。
-    
 - Workspace Binding：决定数据可以从哪些 Workspace 被访问。
-    
 
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
-+1
+"Privileges control what a user can do with a data object, such as SELECT, MODIFY or CREATE TABLE.
+Workspace bindings control which workspaces can access a Unity Catalog object.
+They provide two separate layers of access control. A user must have the required privileges, and the object must be accessible from the current workspace."
 
 ## 2.3 Compute 如何访问 Unity Catalog？
 
 Compute 是实际执行 SQL、Spark Job、Notebook 的资源。
 
 例如：
-
 ```
 User
  |
@@ -409,16 +391,11 @@ A SQL Warehouse provides compute resources for executing SQL queries. A Metastor
 Principal 包括：
 
 - User：个人用户。
-    
 - Group：用户组。
-    
 - Service Principal：用于自动化任务、应用程序和 CI/CD 的身份。
-    
 
 企业中通常推荐将权限授予 Group，而不是直接授予每个 User。
-
 例如：
-
 ```
 Group: data_engineers
   ├── User A
@@ -475,21 +452,20 @@ data_analysts  -> SELECT
 ## 3.3 用户读取 Table 需要什么权限？
 
 假设：
-
 ```
 prod.sales.orders
 ```
 
 用户要执行：
 
-```
+```SQL
 SELECT *
 FROM prod.sales.orders;
 ```
 
 至少需要：
 
-```
+```SQL
 USE CATALOG ON prod
         +
 USE SCHEMA ON prod.sales
@@ -499,7 +475,7 @@ SELECT ON prod.sales.orders
 
 例如：
 
-```
+```SQL
 GRANT USE CATALOG
 ON CATALOG prod
 TO `data_analysts`;
@@ -517,7 +493,7 @@ TO `data_analysts`;
 
 如果希望用户读取 Schema 下所有现有和未来创建的 Tables / Views：
 
-```
+```SQl
 GRANT SELECT
 ON SCHEMA prod.sales
 TO `data_analysts`;
@@ -526,8 +502,6 @@ TO `data_analysts`;
 这样就可以使用权限继承机制。
 
 ## 3.4 Privilege Inheritance（权限继承）
-
-这是你原来笔记中最需要补充和修正的地方。
 
 Unity Catalog 支持 Catalog 和 Schema 层级的权限继承。
 
@@ -557,9 +531,7 @@ TO `data_analysts`;
 但要区分两件事：
 
 - Usage privileges：满足访问路径要求。
-    
 - Object privileges：决定能执行什么操作。
-    
 
 |授权位置|权限|是否向下继承|
 |---|---|---|
@@ -575,21 +547,12 @@ TO `data_analysts`;
 这里有两个容易混淆的点：
 
 1. `USE CATALOG` 不会自动赋予 `USE SCHEMA`。
-    
 2. `USE SCHEMA` 不会自动赋予 `SELECT`。
     
 
 但是，Catalog 层可以直接授予 `USE SCHEMA`，让它继承到 Catalog 下的 Schemas。
 
-因此，不要简单记成所有父级权限都不会继承。
-
 正确理解是：不同 Privilege 有不同的继承规则。
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
-+2
 
 ## 3.5 Workspace Admin vs Catalog Owner vs Metastore Admin
 
@@ -604,28 +567,17 @@ Databricks on AWS
 |Schema Owner|管理指定 Schema|
 |Table Owner|管理指定 Table|
 
-你原来的笔记：
 
 > workspace admin can create catalog, but could not visit catalog created by others
 
 需要更精确地理解。
 
 - 某些自动启用 Unity Catalog 的 Workspace Admin 默认拥有 `CREATE CATALOG` 等权限。
-    
 - 但是，创建 Catalog 的权限不等于对所有其他 Catalog 的数据拥有 SELECT 权限。
-    
 - Catalog Owner 可以管理其 Catalog 的权限和对象。
-    
 - Workspace Admin 也不会因为这个身份自动获得所有 Catalog 的数据读取权限。
-    
 
 另外，Workspace Admin 的 Unity Catalog 默认权限取决于 Workspace 的启用方式和管理员策略，不能认为所有历史 Workspace 都有相同的默认权限。
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
-+1
 
 ### 面试问题
 
@@ -652,35 +604,15 @@ I would create separate groups for engineers and analysts, grant permissions at 
 Q6. A user has SELECT on a table but receives a permission error. What would you check?
 
 I would check:
-
 1. USE CATALOG.
-    
 2. USE SCHEMA.
-    
 3. SELECT on the table.
-    
 4. Workspace-Catalog Binding.
-    
 5. The identity used by the compute or Job.
-    
 6. Whether the compute supports Unity Catalog.
-    
 
 # 4. Data Ingestion & CDC
 
-这一部分对应你笔记中的：
-
-```
-Connection
-   |
-Gateway
-   |
-Staging
-   |
-Ingestion Pipeline
-   |
-Destination Table
-```
 
 这里主要讲的是 Databricks Lakeflow Connect Managed Database Connectors 的 CDC 架构。
 
@@ -705,24 +637,15 @@ Unity Catalog
 它的作用：
 
 - 管理外部数据库连接配置。
-    
 - 提供数据库认证信息。
-    
 - 让 Databricks 可以连接外部数据源。
-    
 - 被相应的 Ingestion Pipeline 使用。
-    
 
 例如连接：
-
 - PostgreSQL
-    
 - MySQL
-    
 - SQL Server
-    
 - Oracle
-    
 
 需要注意：Connection 不等于 Gateway。Connection 是连接配置对象，而 Gateway 是负责捕获数据库变化的运行组件。
 
@@ -730,7 +653,6 @@ Unity Catalog
 
 ![Watermark-Based Incremental Ingestion with Lakeflow Connect — SunnyData](https://images.openai.com/static-rsc-4/HiAANdmuFrelltn7KFVYM3O_IdJ-6gtsZpyt_Ysh2R_GwZe3ckfhyGAWmeWq1oUWD7HqqfZZw1Cbfev6DTJXZt7XDzp0Wag7qLyzRargaIIZlmAjc2YOtPtu8UXgxIOE-NRgH5dfiT8Vi3tsv541wzXJsixeZDJpZ5SFs3yp3w0?purpose=inline)
 
-[sunnydata.ai](https://www.sunnydata.ai/blog/lakeflow-connect-query-based-capture-incremental-ingestion)
 
 完整流程：
 
@@ -769,16 +691,11 @@ Unity Catalog
 ### Ingestion Gateway
 
 Gateway 主要负责从 Source Database 获取：
-
 - Initial Snapshot：首次同步时获取数据库现有数据。
-    
 - Change Logs：获取后续发生的 INSERT、UPDATE、DELETE 等变化。
-    
 - Metadata：获取相关表结构信息。
-    
 
 Gateway 持续运行，确保数据库日志被及时读取，避免 Source Database 的日志在读取之前被截断。
-
 Gateway 使用 Classic Compute，而不是简单地理解为一个网络网关。
 
 ### Staging Storage
@@ -786,9 +703,7 @@ Gateway 使用 Classic Compute，而不是简单地理解为一个网络网关�
 Staging Storage 通常是 Unity Catalog Volume。
 
 为什么需要 Staging？
-
 假设：
-
 ```
 Gateway: continuously captures CDC
 Pipeline: runs every 30 minutes
@@ -799,24 +714,16 @@ Pipeline: runs every 30 minutes
 有了 Staging：
 
 1. Gateway 可以持续捕获数据库变化。
-    
 2. 数据先写入 Staging。
-    
 3. Pipeline 可以按照自己的调度周期运行。
-    
 4. Pipeline 从 Staging 获取数据并写入目标表。
-    
 
 优点：
 
 - Decouple ingestion and processing。
-    
 - Improve fault recovery。
-    
 - Support independent scheduling。
-    
 - Reduce the risk of losing captured changes.
-    
 
 Databricks 的 Managed Database Connectors 会自动创建 Staging Volume，默认暂存数据会在 30 天后自动清理。
 
@@ -825,21 +732,11 @@ Databricks 的 Managed Database Connectors 会自动创建 Staging Volume，默�
 Pipeline 负责：
 
 1. 从 Staging 获取数据。
-    
 2. 处理 Snapshot 和 CDC Events。
-    
 3. 根据配置应用数据变更。
-    
 4. 将结果写入 Destination Streaming Tables。
-    
 
 Destination Streaming Tables 是支持增量处理的 Delta Tables。
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
-+1
 
 ## 4.3 Query-Based Connector vs CDC Connector
 
@@ -874,20 +771,20 @@ Query-Based Connector 不读取数据库的 CDC Logs，而是定期查询 Source
 
 第一次运行：
 
-```
+```SQL
 SELECT *
 FROM source_table;
 ```
 
 保存当前最大的 Cursor：
 
-```
+```SQL
 High Water Mark = 2026-11-03 10:00
 ```
 
 第二次运行：
 
-```
+```SQL
 SELECT *
 FROM source_table
 WHERE updated_at > '2026-11-03 10:00';
@@ -902,11 +799,8 @@ Cursor Column
 用来跟踪数据变化的字段，通常是：
 
 - Timestamp
-    
 - Integer
-    
 - Date
-    
 
 High Water Mark
 
@@ -927,19 +821,9 @@ Cursor Value 必须单调递增，不能随意下降。
 另外：
 
 - NULL Cursor 的记录不会被摄取。
-    
 - 默认不是 Continuous Ingestion，而是 Scheduled Ingestion。
-    
 - 普通 Query-Based Connector 无法天然检测已经从源表物理删除的记录。
-    
 - SCD Type 1 / Type 2 模式还需要考虑 Primary Key、Late-arriving Records 等问题。
-    
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on Google Cloud
-
-+2
 
 ### 面试问题
 
@@ -967,24 +851,13 @@ Q6. What happens if an ingestion pipeline fails?
 
 Captured changes can remain in staging storage, allowing the pipeline to resume processing after recovery, subject to the connector's retention and recovery guarantees.
 
-Q7. What is the difference between SCD Type 1 and SCD Type 2?
-
-- SCD Type 1 overwrites existing records without retaining historical versions.
-    
-- SCD Type 2 preserves historical versions by maintaining multiple records with validity periods or other version-tracking fields.
-    
-
 # 5. Files & Storage Paths
 
 这是 Databricks 中容易混淆的一个知识点。
-
-你原来的笔记把 Workspace、DBFS、Unity Catalog 放在同一层级是合理的，但需要明确它们管理的是不同类型的资源。
-
 ## 5.1 Databricks 的三类文件管理方式
 
 ![Work with files on Azure Databricks - Azure Databricks | Microsoft Learn](https://images.openai.com/static-rsc-4/5LKhlnefcW1cBOyjourXEg4LgYnnbvRbzW_ySm1KGjMA5x8BqwFvmPo_zMWssFe1FmZrakpkGFoV-XhIgWaO5GgbKhF_fDcvyP4qBz8VjEizQCcscHAwokOC03chPKk75eObqErP15gQ0touxwz3fyqg3xKFr43MmeQa226jknM?purpose=inline)
 
-[learn.microsoft.com](https://learn.microsoft.com/en-us/azure/databricks/files/)
 
 ```
 Databricks

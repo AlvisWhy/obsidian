@@ -20,10 +20,7 @@
     
 - Databricks Jobs、Monitoring & Lineage
     
-
-我会按照数据从进入系统、处理、质量检查、增量更新、存储优化，到生产调度和监控的顺序重新组织，而不是简单按照原笔记顺序排列。
-
-同时，对原笔记中容易产生误解的内容进行修正。尤其需要注意：
+需要注意：
 
 1. Auto Loader 的 Schema Evolution 和 Delta Table 的 Schema Evolution 是两个不同机制。
     

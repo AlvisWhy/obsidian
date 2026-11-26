@@ -11,14 +11,13 @@
             "id": "3924df99a475bcc3",
             "type": "leaf",
             "state": {
-              "type": "markdown",
+              "type": "bases",
               "state": {
-                "file": "Databricks/Databricks Architecture.md",
-                "mode": "source",
-                "source": false
+                "file": "未命名 1.base",
+                "viewName": "视图"
               },
-              "icon": "lucide-file",
-              "title": "Databricks Architecture"
+              "icon": "lucide-table",
+              "title": "未命名 1"
             }
           }
         ]
@@ -86,7 +85,8 @@
               "title": "Source Control"
             }
           }
-        ]
+        ],
+        "currentTab": 3
       }
     ],
     "direction": "horizontal",
@@ -106,7 +106,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "Databricks/Databricks Architecture.md",
+                "file": "未命名 1.base",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -197,16 +197,21 @@
   },
   "active": "3924df99a475bcc3",
   "lastOpenFiles": [
-    "Databricks/Databricks Overall.md",
-    "Databricks/SPARK Core Structure.md",
+    "未命名.base",
+    "未命名 1.base",
+    "2026-11-26.md",
     "Databricks/Databricks Architecture.md",
     "Databricks/Pyspark.md",
+    "Databricks/SparkSQL.md",
+    "Databricks/SPARK Core Structure.md",
+    "Databricks/Databricks Commands & DBUtils.md",
+    "Databricks/Databricks Compute.md",
+    "Databricks/Databricks Overall.md",
     "Shell/shell.md",
     "Databricks/Project setup(x).md",
     "未命名 1.canvas",
     "2026-11-23.md",
     "Databricks/Databricks Asset Bundles (DAB).md",
-    "Databricks/Databricks Commands & DBUtils.md",
     "GCP/GCP Data Engineer Services.md",
     "GCP/GCP Data Goverance(Dataplex).md",
     "GCP/GCP IAM and security.md",
@@ -220,10 +225,6 @@
     "ES/Search.md",
     "ES/API.md",
     "dbt/dbt.md",
-    "GCP/GCP Streaming Data.md",
-    "GCP/GCP Storage.md",
-    "python basic/python.md",
-    "python basic/pandas.md",
     "dbt",
     "未命名.canvas",
     "Apache Iceberg",
@@ -234,7 +235,6 @@
     "SQL",
     "ES",
     "Hadoop",
-    "Jenkins",
-    "Shell"
+    "Jenkins"
   ]
 }

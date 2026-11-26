@@ -5,8 +5,6 @@
 
 ![What is Unity Catalog in Azure Databricks?](https://images.openai.com/static-rsc-4/ofeS_ZvAOrSsifbx7ETOtjJ0uNbU5FyqhS3UWdwIPwsa8oMSYXUXz5ojpwoNSXqC0lQEAYDhrLm9qKRWpNruNfXMEIBxcdfkhbKuVhyLVREruEpI32fenULIxSkfZexl5OTBF0SaLUxlmPhab5I3hrJk8y2WocCFuDbxHxqR8BQ?purpose=inline)
 
-[thetechplatform.com](https://www.thetechplatform.com/post/what-is-unity-catalog-in-azure-databricks)
-
 Unity Catalog 的核心层级：
 
 ```
@@ -58,9 +56,7 @@ Metastore 是 Unity Catalog 的最高级元数据容器。
 - Metastore 可以配置默认 Managed Storage Location。
     
 - 实际数据通常保存在云存储中，例如 Azure ADLS Gen2、AWS S3 或 GCP Cloud Storage。
-    
 
-注意：Metastore 不等于实际数据存储。
 
 Metastore 管理元数据，实际数据文件仍然保存在 Cloud Object Storage 中。
 
@@ -68,7 +64,7 @@ Metastore 管理元数据，实际数据文件仍然保存在 Cloud Object Stora
 
 查询当前 Metastore：
 
-```
+```SQL
 SELECT current_metastore();
 ```
 
@@ -125,7 +121,7 @@ Schema 相当于数据库中的逻辑命名空间。
 
 例如：
 
-```
+```SQL
 SELECT *
 FROM prod.bronze.orders;
 ```
@@ -133,11 +129,8 @@ FROM prod.bronze.orders;
 这里：
 
 - `prod`：Catalog
-    
 - `bronze`：Schema
-    
 - `orders`：Table
-    
 
 完整的三层命名：
 
@@ -158,15 +151,12 @@ catalog.schema.object
 |Lifecycle|Databricks 管理|用户负责外部数据生命周期|
 
 重要补充：Managed Table 不等于 Delta Table。
-
 在 Unity Catalog 中，Managed Table 可以使用受支持的表格式，例如 Delta 或 Iceberg，具体取决于 Databricks 的功能和配置。不能笼统地认为 Managed Table 必须是 Delta。
 
 Volume 同样有两种：
 
 - Managed Volume：Unity Catalog 管理存储位置和生命周期。
-    
 - External Volume：关联外部存储位置，数据由外部存储管理。
-    
 
 View 则不直接保存完整查询结果，而是保存查询定义。查询时根据定义访问底层数据。
 
@@ -188,7 +178,6 @@ Metastore
 ```
 
 优先级：
-
 ```
 Schema > Catalog > Metastore
 ```
@@ -210,12 +199,6 @@ Schema bronze: s3://company/dev/bronze/
 如果 Schema 没有配置，则向上寻找 Catalog；如果 Catalog 也没有配置，则使用 Metastore 的配置。
 
 注意：Metastore-level managed storage 现在不是必需配置。Databricks 推荐考虑以 Catalog 为单位进行存储隔离。
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
-+1
 
 ### 面试问题
 

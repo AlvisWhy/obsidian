@@ -2175,17 +2175,11 @@ Sink
 每个 Micro-batch：
 
 1. Source 提供一批新数据。
-    
 2. Spark 创建对应的执行任务。
-    
 3. Executor 处理数据。
-    
 4. Sink 写入数据。
-    
 5. Spark 提交进度信息。
-    
 6. 继续处理下一批数据。
-    
 
 注意：Structured Streaming 的逻辑是持续运行的查询，但底层默认并不是每条记录都单独创建一个 Spark Job。
 
@@ -2193,11 +2187,7 @@ Sink
 
 Checkpoint 用于保存 Streaming Query 的进度和恢复信息。
 
-你记录的：
-
-> sources / offsets / commits
-
-是很好的初步理解，但不能把它们理解为所有版本、所有 Source 都严格只有三个目录。
+> sources / offsets / commits有三个目录。
 
 Checkpoint 可能包含：
 
@@ -2255,7 +2245,6 @@ Structured Streaming 可以通过：
 - State Management。
     
 - Sink Commit Protocol。
-    
 
 实现相应的端到端故障恢复语义。
 
@@ -2270,18 +2259,13 @@ Structured Streaming 可以通过：
 - 同一个 `batch_id` 可能被再次执行。
     
 - 如果写入逻辑不是幂等的，可能产生重复记录。
-    
 
 因此要使用：
 
 - Idempotent Write。
-    
 - Upsert / MERGE。
-    
 - Batch ID 去重。
-    
 - 唯一键约束或事务机制。
-    
 
 ## 12.4 Output Modes
 
@@ -2295,13 +2279,14 @@ Structured Streaming 有三种主要 Output Modes。
 
 ### Append Mode
 
-```
-.writeStream \.outputMode("append")
+```python
+.writeStream \
+	.outputMode("append")
 ```
 
 例如：
 
-```
+```python
 stream_df.filter(col("amount") > 100)
 ```
 
@@ -2309,18 +2294,14 @@ stream_df.filter(col("amount") > 100)
 
 对于有状态的窗口聚合，通常需要 watermark 来确定某些窗口不再接受迟到数据，然后才能输出最终结果。
 
-修正：
-
-Append Mode 不仅仅适用于 Stateless Transformation；它也可以用于带 Watermark 的 Stateful Aggregation。
-
 ### Update Mode
 
-```
-.writeStream \.outputMode("update")
+```python
+.writeStream \
+.outputMode("update")
 ```
 
 只输出本次有变化的结果行。
-
 例如：
 
 ```
@@ -2333,21 +2314,18 @@ NL -> 12
 Update Mode outputs:
 NL -> 12
 ```
-
 ### Complete Mode
 
-```
-.writeStream \.outputMode("complete")
+```python
+.writeStream \
+.outputMode("complete")
 ```
 
 每次触发都输出整个结果表。
 
 适合：
-
 - 数据量较小的全量聚合。
-    
 - 支持 Complete Mode 的 Sink。
-    
 
 但会带来重复输出整个结果集的成本。
 
@@ -2356,20 +2334,17 @@ NL -> 12
 ## 12.5 Trigger
 
 Trigger 决定 Structured Streaming 何时执行处理。
-
 ### 1. Default Trigger
 
+```python
+.trigger(processingTime= "0 seconds")
 ```
-.trigger(processingTime="0 seconds")
-```
-
 也可以不指定 Trigger。
-
 当前 Micro-batch 处理完成后，Spark 会尽快开始下一批。
 
 ### 2. Processing Time Trigger
 
-```
+```python
 .trigger(processingTime="5 seconds")
 ```
 
@@ -2379,7 +2354,7 @@ Trigger 决定 Structured Streaming 何时执行处理。
 
 ### 3. Once Trigger
 
-```
+```python
 .trigger(once=True)
 ```
 
@@ -2389,29 +2364,23 @@ Trigger 决定 Structured Streaming 何时执行处理。
 
 ### 4. AvailableNow Trigger
 
-```
+```python
 .trigger(availableNow=True)
 ```
 
 处理启动时可用的数据，可能分成多个 Micro-batch，全部处理完后停止。
-
 它通常比 Once 更适合对可用数据进行分批处理。
 
-修正：
-
 Once 和 AvailableNow 的区别不是“一个处理一批，另一个处理多批”这么简单：
-
 - Once：一个 Micro-batch 后停止。
-    
 - AvailableNow：处理启动时可用的数据，可以分成多个 Micro-batch，然后停止。
-    
 
 ### 5. Continuous Processing
 
 传统 Continuous Processing 模式：
 
-```
-.trigger(    continuous="1 second")
+```python
+.trigger( continuous="1 second")
 ```
 
 它不是默认 Micro-batch 模式。
@@ -2419,11 +2388,8 @@ Once 和 AvailableNow 的区别不是“一个处理一批，另一个处理多�
 需要注意：
 
 - 支持的算子和 Sink 有限制。
-    
 - 处理保证和 Micro-batch 不完全相同。
-    
 - 不能把它理解为所有 Delta Sink 都支持 Continuous Mode。
-    
 
 另外，新版本 Spark 的实时执行模式持续演进，面试时应区分传统 Continuous Processing 和新版本的 Real-time Mode，不要把两者混为一谈。
 
@@ -2448,11 +2414,8 @@ Processed: 10:11
 这里：
 
 - Event Time = 10:00
-    
 - Ingestion Time = 10:10
-    
 - Processing Time = 10:11
-    
 
 在实时数据系统中，Event Time 通常更符合业务分析需求。
 
@@ -2462,8 +2425,12 @@ Watermark 用于处理 Late-arriving Data，并帮助清理 Stateful Operator �
 
 例如：
 
-```
-df = spark.readStream.table("events")result = df \    .withWatermark("event_time", "10 minutes") \    .groupBy(        window("event_time", "5 minutes"),        "country"    ) \    .count()
+```python
+df = spark.readStream.table("events")
+result = df \    
+.withWatermark("event_time", "10 minutes") \    
+.groupBy( window("event_time", "5 minutes"), "country") \    
+.count()
 ```
 
 Watermark 的含义可以理解为：
@@ -2471,14 +2438,12 @@ Watermark 的含义可以理解为：
 > Spark 根据已观察到的 Event Time 进度，判断允许迟到数据到达的时间范围，并在适当时机清理旧状态。
 
 假设：
-
 ```
 Watermark delay = 10 minutes
 Maximum observed event time = 12:00
 ```
 
 Watermark 大致推进到：
-
 ```
 11:50
 ```
@@ -2486,25 +2451,19 @@ Watermark 大致推进到：
 注意：
 
 - Watermark 不是 Processing Time 定时器。
-    
 - 它不是“事件发生 10 分钟后自动处理”。
-    
 - Watermark 不是严格的全局最大 Event Time 减去延迟时间的简单实时公式；具体推进与 Micro-batch、输入分区、多个输入流等因素有关。
-    
 - 超过 Watermark 的迟到数据可能被丢弃，具体取决于算子和输出语义。
-    
 
 ## 12.8 Window Operations
 
 Window 用于根据 Event Time 将数据分组。
 
 ### 1. Tumbling Window
-
 固定长度，不重叠。
-
 例如：
 
-```
+```python
 window("event_time", "10 minutes")
 ```
 
@@ -2520,12 +2479,11 @@ window("event_time", "10 minutes")
 
 固定长度，但允许重叠。
 
-```
-window(    "event_time",    "10 minutes",    "5 minutes")
+```python
+window(  "event_time",  "10 minutes",  "5 minutes")
 ```
 
 窗口：
-
 ```
 10:00 - 10:10
 10:05 - 10:15
@@ -2540,8 +2498,9 @@ Session Window 根据事件之间的间隔形成动态窗口。
 
 例如：
 
-```
-from pyspark.sql.functions import session_windowresult = df.groupBy(    session_window("event_time", "5 minutes"),    "user_id").count()
+```python
+from pyspark.sql.functions import session_window
+result = df.groupBy( session_window("event_time", "5 minutes"),   "user_id").count()
 ```
 
 假设同一个用户：
@@ -2555,48 +2514,46 @@ from pyspark.sql.functions import session_windowresult = df.groupBy(    session_
 
 前三条事件可能形成一个 Session，10:20 的事件可能形成另一个 Session。
 
-修正原笔记：
-
-Session Window 的 5 分钟不是固定窗口长度，也不是“每收到一个事件就无条件延长”。它表示 Session Gap Duration：事件之间的间隔满足相应条件时，Session 可以继续延伸。
-
 ## 12.9 `foreachBatch`
 
 `foreachBatch` 可以把每个 Micro-batch 当成一个普通 Batch DataFrame 处理。
 
-```
-def process_batch(batch_df, batch_id):    batch_df.createOrReplaceTempView("updates")    batch_df.sparkSession.sql("""        MERGE INTO target_table AS target        USING updates AS source        ON target.id = source.id        WHEN MATCHED THEN UPDATE SET *        WHEN NOT MATCHED THEN INSERT *    """)query = stream_df.writeStream \    .foreachBatch(process_batch) \    .option("checkpointLocation", "/checkpoints/orders") \    .start()
+```python
+def process_batch(batch_df, batch_id):    
+	batch_df.createOrReplaceTempView("updates")    
+	batch_df.sparkSession.sql(
+		"""       
+			MERGE INTO target_table AS target        
+			USING updates AS source        
+			ON target.id = source.id        
+			WHEN MATCHED THEN UPDATE SET *        
+			WHEN NOT MATCHED THEN INSERT *    
+		""")
+query = stream_df.writeStream \    
+	.foreachBatch(process_batch) \    
+	.option("checkpointLocation", "/checkpoints/orders") \    
+	.start()
 ```
 
 适用场景：
 
 - MERGE / UPSERT。
-    
 - 一个 Stream 写入多个 Sink。
-    
 - 调用 Batch-only API。
-    
 - 自定义批处理逻辑。
-    
-
-修正：
-
-你记录的：
-
-> Stream can not merge without foreachBatch.
-
-更准确地说：
 
 - `foreachBatch` 是使用 Delta MERGE 处理 Micro-batch 的常见方法。
-    
 - 不是所有 Streaming Upsert 都必须使用 `foreachBatch`；具体还取决于引擎、Sink 和 API。
-    
 - `foreachBatch` 默认可能重复执行相同 Batch，因此要考虑幂等性。
-    
 
 ## 12.10 Source Archive
 
-```
-stream_df = spark.readStream \    .format("json") \    .option("cleanSource", "archive") \    .option("sourceArchiveDir", "/archive") \    .load("/input")
+```python
+stream_df = spark.readStream \    
+	.format("json") \    
+	.option("cleanSource", "archive") \    
+	.option("sourceArchiveDir", "/archive") \    
+	.load("/input")
 ```
 
 这个功能是针对支持该选项的 File Stream Source 的文件清理机制。
@@ -2604,34 +2561,32 @@ stream_df = spark.readStream \    .format("json") \    .option("cleanSource", "a
 注意：
 
 - 不是所有 Streaming Source 都支持。
-    
+
 - 需要考虑文件系统、权限和 Archive 目录配置。
-    
+
 - 不应该把 Archive 当成 Checkpoint 的替代品。
-    
+
 - 对象存储上还需要特别考虑文件操作的成本和一致性语义。
-    
 
 ## 12.11 Structured Streaming 面试问题
 
 Q1. How does Structured Streaming work internally?
 
-回答重点：
-
-- Default micro-batch execution.
-    
-- Incremental processing.
-    
-- Source offsets.
-    
-- Checkpoint.
-    
-- State management.
-    
-- Sink commits.
-    
+- **Micro-batch execution**: Processes incoming data in small batches rather than one record at a time.
+- **Incremental processing**: Processes only newly available input data, rather than recomputing the entire dataset.
+- **Source offsets**: Track the input position, such as Kafka offsets.
+- **Checkpoint**: Stores query progress and recovery information.
+- **State management**: Maintains intermediate state for stateful operations.
+- **Sink commits**: Records output results and supports recovery without unintended duplicate output, depending on the sink's guarantees.
 
 Q2. What is the purpose of checkpointing?
+
+Checkpointing stores the progress and recovery information of a streaming query so that Spark can recover from failures without starting from the beginning.
+A checkpoint typically stores:
+1. **Offset log**: Records the source offsets included in each micro-batch.
+2. **Commit log**: Records which batches have successfully completed.
+3. **State information**: Stores state for stateful operations such as aggregations and stream-stream joins
+4. **Metadata**: Stores query-related information required for recovery.
 
 Q3. What is the difference between Append, Update and Complete mode?
 
@@ -2639,13 +2594,172 @@ Q4. What is the difference between Event Time and Processing Time?
 
 Q5. What is a watermark? How does it handle late-arriving data?
 
+A watermark defines how long Spark will wait for late-arriving events before considering an event-time window sufficiently complete.
+
+It helps Spark balance two competing requirements:
+
+- Accept late-arriving data.
+    
+- Avoid keeping state indefinitely.
+
+A watermark defines how long Spark will wait for late-arriving events before considering an event-time window sufficiently complete.
+
+It helps Spark balance two competing requirements:
+
+- Accept late-arriving data.
+    
+- Avoid keeping state indefinitely.
+
 Q6. What is the difference between Tumbling, Sliding and Session Windows?
 
 Q7. How do you implement an upsert in Structured Streaming?
 
-Q8. Does Structured Streaming always guarantee exactly-once processing?
+An upsert means inserting a new record or updating an existing record based on a matching key.
+For example, an incoming order event may contain an updated status for an existing `order_id`.
+In Databricks, a common solution is to use **Delta Lake MERGE inside** `foreachBatch()`.
 
+```python
+def upsert_to_delta(batch_df, batch_id):
+    delta_table = DeltaTable.forName(
+        spark,
+        target_table
+    )
+    (
+        delta_table.alias("target")
+        .merge(
+            batch_df.alias("source"),
+            "target.order_id = source.order_id"
+        )
+        .whenMatchedUpdateAll(
+         condition="source.event_time > target.event_time"
+        )
+        .whenNotMatchedInsertAll()
+        .execute()
+    )
+
+query = (
+    streaming_df.writeStream
+    .foreachBatch(upsert_to_delta)
+    .option(
+        "checkpointLocation",
+        "/checkpoints/orders"
+    )
+    .start()
+)
+```
+
+
+Q8. Does Structured Streaming always guarantee exactly-once processing?
 回答时一定要补充：Source、Checkpoint 和 Sink 的语义都很重要；外部 Sink 需要考虑幂等性。
+
+No. Structured Streaming provides fault-tolerant processing, but exactly-once guarantees depend on the source, checkpointing, sink and application logic.
+
+`foreachBatch()` provides at-least-once execution by default.
+A micro-batch may be executed again after a failure, so external writes can happen more than once.
+
+To address this, implement idempotency using:
+- Primary keys and upserts. 保持business 去重
+
+```python
+def upsert_batch(batch_df, batch_id):
+    target = DeltaTable.forName(
+        spark,
+        "processed.orders"
+    )
+
+    (
+        target.alias("target")
+        .merge(
+            batch_df.alias("source"),
+            "target.order_id = source.order_id"
+        )
+        .whenMatchedUpdateAll()
+        .whenNotMatchedInsertAll()
+        .execute()
+    )
+
+```
+- Deduplication using event IDs. 
+```python
+deduplicated_df = batch_df.dropDuplicates(
+    ["event_id"]
+)
+```
+- Batch IDs for tracking completed writes.(依赖于delta的txn事务)
+
+`txnAppId` and `txnVersion` protect against duplicate Delta transaction commits. 用saveAsTable
+```python
+def write_batch(batch_df, batch_id):
+    (
+        batch_df.write
+        .format("delta")
+        .mode("append")
+        .option("txnAppId", "orders_stream_v1")
+        .option("txnVersion", batch_id)
+        .saveAsTable("processed.order_events")
+    )
+```
+- Transactional sink operations where available.
+
+**Question: How do you achieve idempotency in Structured Streaming?**
+
+"I would combine several mechanisms depending on the use case.
+
+First, I use stable business keys and upserts, such as Delta MERGE, to prevent duplicate entity records.
+Second, I use unique event IDs to deduplicate repeated events, especially when consuming data from Kafka.
+Third, for batch-oriented writes, I can use the micro-batch ID provided by foreachBatch to identify previously processed batches. For supported Delta writes, txnAppId and txnVersion can help prevent duplicate transaction commits.
+
+Finally, I rely on transactional sink operations where available.
+
+The key point is that checkpointing alone does not guarantee end-to-end exactly-once processing. The sink and application logic must also be idempotent."
+
+Q9. What is the difference between stateless and stateful streaming operations?
+**Answer:**
+
+- Stateless operations process each micro-batch independently, without retaining information from previous batches.
+- Stateful operations maintain information across batches.
+
+Examples:
+
+|Stateless|Stateful|
+|---|---|
+|Filter|GroupBy aggregation|
+|Select|Stream-stream join|
+|Map|Deduplication|
+|Projection|Session window|
+
+Stateful operations require state storage and often use watermarks to control state growth.
+
+Q10. What happens if a streaming query fails in the middle of a micro-batch?
+
+Spark uses checkpoint information to recover the query.
+If the batch has not been committed, Spark may replay it using the same source offsets.
+The sink must support transactional or idempotent writes to prevent duplicate output.
+
+Q11. What is the difference between Trigger ProcessingTime and AvailableNow?
+
+- `ProcessingTime`: Starts micro-batches at a configured processing interval.
+- `AvailableNow`: Processes all data currently available, potentially in multiple micro-batches, then stops.
+
+`AvailableNow` is useful for scheduled incremental processing, such as a job that runs every hour and processes newly available data.
+
+Q12. What causes state store growth, and how do you control it?
+
+State store growth happens when Spark needs to maintain an increasing amount of intermediate state.
+
+Common causes:
+- High-cardinality aggregation keys.
+- Long-running windows.
+- Late-arriving events.
+- Missing watermarks.
+- Stateful joins with large retention periods.
+
+Solutions:
+- Use watermarks where appropriate.
+- Reduce unnecessary stateful operations.
+- Choose appropriate window sizes.
+- Filter irrelevant data early.
+- Monitor state store size and processing metrics.
 
 # Module 13. Spark Connect 与 Databricks Connect
 
@@ -2688,15 +2802,10 @@ Executors
 主要特点：
 
 - Client 与 Spark Driver 解耦。
-    
 - 使用 gRPC 通信。
-    
 - Client 将 DataFrame API 表达为逻辑计划。
-    
 - Server 负责分析、优化和执行。
-    
 - 可以让远程 IDE / 应用连接 Spark 集群。
-    
 
 ## 13.2 Databricks Connect
 
@@ -2720,18 +2829,14 @@ Spark Executors
 主要用途：
 
 - 本地开发。
-    
 - 本地调试远程 Spark 程序。
-    
 - 使用远程 Databricks Compute。
-    
 - 避免本地必须拥有完整集群资源。
     
 
 注意：
 
 - Databricks Connect 与 Apache Spark Connect 有关联，但不是完全相同的产品名称。
-    
 - Databricks Connect 的具体功能和兼容性取决于 Databricks Runtime、客户端版本和计算类型。
     
 
@@ -2758,17 +2863,11 @@ Q4. Why would you use a remote Spark cluster instead of running Spark locally?
 Spark UI 常用入口：
 
 - Jobs：查看 Job 执行情况。
-    
 - Stages：查看 Stage 耗时和 Task 分布。
-    
 - Executors：查看 Executor 资源和状态。
-    
 - SQL：查看 SQL 执行计划。
-    
 - Storage：查看 Cache / Persist。
-    
 - Environment：查看 Spark 配置。
-    
 
 重点指标：
 
@@ -2799,88 +2898,39 @@ Spark UI 常用入口：
 
 ## 14.3 第三步：优化执行计划
 
-```
+```python
 df.explain("formatted")
 ```
 
 重点检查：
 
 - 是否出现不必要的 `Exchange`。
-    
 - 是否使用了预期的 `BroadcastHashJoin`。
-    
 - 是否发生了不必要的 `Sort`。
-    
 - 是否有过大的 Scan。
-    
 - 是否有 Partition Pruning。
-    
 - 是否存在不合理的 Join 顺序。
-    
 - AQE 最终计划是否发生了预期变化。
-    
 
 ## 14.4 第四步：优化代码
 
 优先级通常可以这样安排：
 
 1. 减少不必要的数据读取。
-    
 2. 尽可能提前过滤数据。
-    
 3. 只选择需要的列。
-    
 4. 使用 Spark Built-in Functions 替代 Python UDF。
-    
 5. 优化 Join Strategy。
-    
 6. 检查数据倾斜。
-    
 7. 优化 Partition 数量。
-    
 8. 减少不必要的 Cache。
-    
 9. 最后才考虑增加 Cluster Memory / CPU。
-    
 
 面试中不要一上来就说增加 Executor 数量。 先判断瓶颈在哪里，再决定是否需要扩容。
-
-# Module 15. 原始笔记中需要重点纠正的内容
-
-下面是最容易在面试中答错的地方，建议单独记忆。
-
-|原笔记|正确理解|
-|---|---|
-|Cluster Manager 创建 Driver|取决于部署模式；YARN Cluster Mode 中 ApplicationMaster 所在 Container 启动 Driver|
-|每个 Spark Job 有一个 Driver|通常一个 Spark Application 有一个 Driver；一个 Application 可以有多个 Job|
-|一个 Core 处理一个 Partition|一个 Task 通常处理一个 Partition；一个 Core 同时通常运行一个 Task|
-|所有 Join 都是 Wide Transformation|不一定，Broadcast Join 通常避免 Join Shuffle|
-|`read()` 是 Action|`read()` 通常创建 DataFrame；`write()`、`collect()` 等触发执行|
-|每个 Action 一定只有一个 Job|通常会触发 Job，但一个 Action 也可能涉及多个 Job 或内部执行阶段|
-|每个 Stage 的最后一步都是 Wide Transformation|Shuffle 通常是 Stage Boundary；上游 Stage 执行 Shuffle Write，下游 Stage 执行 Shuffle Read|
-|所有 Task 都把数据返回 Driver|通常 Task 直接写入 Sink 或 Shuffle；只有需要返回的结果才传回 Driver|
-|`coalesce()` 可以增加 Partition|默认不能增加；主要用于减少 Partition|
-|128–256 MB 是 Partition 的固定标准|只是常见调优起点，实际要看数据和算子|
-|AQE 只合并小 Partition|还可以处理 Skew Join 和动态调整 Join Strategy|
-|Broadcast Join 完全没有网络传输|小表仍然需要广播；它主要避免 Join 两侧的 Shuffle|
-|Executor Spill 后不会 OOM|Spill 不能解决所有内存问题|
-|Memory Overhead 只用于 Python|还包括 Native Memory、Network Buffer 等|
-|Cache 默认一定是 MEMORY_AND_DISK|要区分 RDD 与 DataFrame，并检查当前版本默认 Storage Level|
-|Watermark = 当前时间 - 延迟时间|它基于 Event Time 进度推进，不是 Processing Time 定时器|
-|Append 只支持 Stateless|带 Watermark 的 Stateful Aggregation 也可以使用 Append|
-|Once 一次处理所有可用数据|Once 只执行一个 Micro-batch；AvailableNow 可处理多批后停止|
-|Session Window 固定 5 分钟|Gap Duration 决定 Session 的延伸条件，Session 本身长度可以变化|
-|Checkpoint 保证任何 Sink Exactly-once|还需要 Source 和 Sink 的提交语义；外部 Sink 常需要幂等性|
-|Accumulator 是准确的业务计数器|不应该作为关键业务数据的唯一统计来源|
-|Speculative Execution 解决数据倾斜|它主要缓解慢 Task / Straggler，不会自动解决大 Partition|
-|Dynamic Allocation 的 Idle Timeout 是申请 Executor 的等待时间|它控制 Executor 空闲多久后可以释放|
-|Z-ORDER 和 Bucketing 一样|两者的布局和优化目标不同|
-|Spark Connect 就是 Databricks Connect|有关联，但产品和适用环境不完全相同|
 
 # Module 16. 荷兰 Data Engineer 面试：重点准备清单
 
 结合荷兰 Data Engineer / Data Platform Engineer 常见的 Spark 工程能力要求，建议把准备时间集中在以下主题。
-
 ## 16.1 第一优先级：必须能够解释清楚
 
 高优先级

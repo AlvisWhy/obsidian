@@ -11,13 +11,14 @@
             "id": "3924df99a475bcc3",
             "type": "leaf",
             "state": {
-              "type": "bases",
+              "type": "markdown",
               "state": {
-                "file": "未命名 1.base",
-                "viewName": "视图"
+                "file": "Databricks/Databricks Architecture.md",
+                "mode": "source",
+                "source": false
               },
-              "icon": "lucide-table",
-              "title": "未命名 1"
+              "icon": "lucide-file",
+              "title": "Databricks Architecture"
             }
           }
         ]
@@ -85,8 +86,7 @@
               "title": "Source Control"
             }
           }
-        ],
-        "currentTab": 3
+        ]
       }
     ],
     "direction": "horizontal",
@@ -106,7 +106,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "未命名 1.base",
+                "file": "Databricks/Databricks Architecture.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -197,8 +197,9 @@
   },
   "active": "3924df99a475bcc3",
   "lastOpenFiles": [
-    "未命名.base",
+    "Databricks/Databricks Asset Bundles (DAB).md",
     "未命名 1.base",
+    "未命名.base",
     "2026-11-26.md",
     "Databricks/Databricks Architecture.md",
     "Databricks/Pyspark.md",
@@ -211,7 +212,6 @@
     "Databricks/Project setup(x).md",
     "未命名 1.canvas",
     "2026-11-23.md",
-    "Databricks/Databricks Asset Bundles (DAB).md",
     "GCP/GCP Data Engineer Services.md",
     "GCP/GCP Data Goverance(Dataplex).md",
     "GCP/GCP IAM and security.md",
@@ -234,7 +234,6 @@
     "python basic",
     "SQL",
     "ES",
-    "Hadoop",
-    "Jenkins"
+    "Hadoop"
   ]
 }

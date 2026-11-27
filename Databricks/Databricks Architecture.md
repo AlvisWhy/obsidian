@@ -938,7 +938,6 @@ dbfs:/user/hive/warehouse/
 - DBFS Root：Workspace 级别的传统文件存储。
     
 - DBFS Mounts：将外部云存储挂载到 DBFS 路径。
-    
 
 例如：
 
@@ -951,11 +950,8 @@ dbutils.fs.ls("dbfs:/mnt/data/")
 Databricks 现在推荐使用：
 
 - Unity Catalog Volumes
-    
 - External Locations
-    
 - Workspace Files
-    
 
 但是要注意，`dbfs:/` 这个 URI scheme 仍然存在。例如，UC Volume 仍然支持：
 
@@ -963,15 +959,7 @@ Databricks 现在推荐使用：
 dbfs:/Volumes/catalog/schema/volume/
 ```
 
-因此：
-
 DBFS Root Deprecated ≠ dbfs:/ URI 完全不能使用。
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
-+1
 
 ## 5.4 Unity Catalog Volumes
 
@@ -1009,13 +997,13 @@ Volume 的完整访问路径：
 
 Python 读取：
 
-```
-df = spark.read.json(    "/Volumes/prod/bronze/raw_files/orders.json")
+```python
+df = spark.read.json( "/Volumes/prod/bronze/raw_files/orders.json")
 ```
 
 SQL 读取：
 
-```
+```SQl
 SELECT *
 FROM json.`/Volumes/prod/bronze/raw_files/orders.json`;
 ```
@@ -1031,13 +1019,13 @@ Volume 有两种：
 
 这是很重要的区别：
 
-|特征|Table|Volume|
-|---|---|---|
-|用途|结构化数据|非表格文件|
-|访问方式|`catalog.schema.table`|`/Volumes/...`|
-|管理对象|Table Metadata|File Metadata / Access|
-|典型格式|Delta / Iceberg|CSV / JSON / PDF / Images|
-|权限|SELECT / MODIFY|READ VOLUME / WRITE VOLUME|
+| 特征   | Table                  | Volume                     |
+| ---- | ---------------------- | -------------------------- |
+| 用途   | 结构化数据                  | 非表格文件                      |
+| 访问方式 | `catalog.schema.table` | `/Volumes/...`             |
+| 管理对象 | Table Metadata         | File Metadata / Access     |
+| 典型格式 | Delta / Iceberg        | CSV / JSON / PDF / Images  |
+| 权限   | SELECT / MODIFY        | READ VOLUME / WRITE VOLUME |
 
 例如：
 
@@ -1051,8 +1039,9 @@ Volume 有两种：
 
 如果你使用 Spark 读取并写入 Unity Catalog Table：
 
-```
-df = spark.read.csv(    "/Volumes/dev/bronze/raw_files/orders.csv",    header=True)df.write.format("delta").saveAsTable(    "dev.bronze.orders")
+```python
+
+df = spark.read.csv( "/Volumes/dev/bronze/raw_files/orders.csv",    header=True)df.write.format("delta").saveAsTable(    "dev.bronze.orders")
 ```
 
 那么：
@@ -1070,12 +1059,6 @@ dev.bronze.orders
 是 Unity Catalog 中注册的 Table。
 
 两者不是同一个对象。
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
-+2
 
 ## 5.5 External Location 和 Storage Credential
 

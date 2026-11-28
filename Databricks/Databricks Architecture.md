@@ -519,7 +519,7 @@ Catalog: prod
 
 如果：
 
-```
+```SQL
 GRANT SELECT ON SCHEMA prod.sales
 TO `data_analysts`;
 ```
@@ -1040,8 +1040,8 @@ Volume 有两种：
 如果你使用 Spark 读取并写入 Unity Catalog Table：
 
 ```python
-
-df = spark.read.csv( "/Volumes/dev/bronze/raw_files/orders.csv",    header=True)df.write.format("delta").saveAsTable(    "dev.bronze.orders")
+df = spark.read.csv("/Volumes/dev/bronze/raw_files/orders.csv",header=True)
+df.write.format("delta").saveAsTable("dev.bronze.orders")
 ```
 
 那么：
@@ -1061,8 +1061,6 @@ dev.bronze.orders
 两者不是同一个对象。
 
 ## 5.5 External Location 和 Storage Credential
-
-这两个概念也建议补充，因为它们和 External Table、External Volume 密切相关。
 
 ### Storage Credential
 
@@ -1103,13 +1101,11 @@ s3://company-data/bronze/
 关系：
 
 - Storage Credential：解决使用什么身份访问 Cloud Storage。
-    
 - External Location：解决可以访问哪个存储路径。
-    
 
 例如创建 External Location：
 
-```
+```SQL
 CREATE EXTERNAL LOCATION bronze_location
 URL 's3://company-data/bronze/'
 WITH (STORAGE CREDENTIAL bronze_credential);
@@ -1148,15 +1144,11 @@ They are deprecated and do not provide the same centralized governance model as 
 # 6. 最后：整体知识架构与面试复习重点
 
 把前面五个模块连接起来，你应该能够理解 Databricks 的完整数据架构。
-
 ## Databricks Lakehouse Architecture
 
 Databricks Account
-
 Users · Groups · Service Principals · Workspaces
-
 Workspace + Compute
-
 Notebooks · Jobs · SQL Warehouses · Clusters
 
 ## Unity Catalog Metastore
@@ -1191,7 +1183,7 @@ Query-based connectors use scheduled queries and cursor tracking instead of the 
 
 ## 6.1 荷兰 Data Engineer 面试重点清单
 
-以下是结合荷兰 Data Engineer、Data Platform Engineer 和 Cloud Data Engineer 岗位常见技术要求整理的练习题，不代表某个公司的实际题库。
+以下是结合荷兰 Data Engineer、Data Platform Engineer 和 Cloud Data Engineer 岗位常见技术要求整理的练习题。
 
 Interview Practice Tracker
 

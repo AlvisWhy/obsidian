@@ -3,21 +3,13 @@
 这份笔记涉及的内容已经不只是 Databricks 基础架构，而是进入了 Data Engineer 日常工作中非常重要的几个领域：
 
 - Streaming Data Ingestion
-    
 - Auto Loader & Schema Evolution
-    
 - Structured Streaming
-    
 - Delta Lake & Transaction Log
-    
 - Data Quality & Constraints
-    
 - CDC & SCD
-    
 - Table Optimization & Performance
-    
 - Declarative Pipelines（原 DLT，现 Lakeflow Spark Declarative Pipelines）
-    
 - Databricks Jobs、Monitoring & Lineage
     
 需要注意：
@@ -37,10 +29,6 @@
 7. Declarative Pipelines 中的 Streaming Table、Materialized View 和 CDC Flow 有不同用途。
     
 8. SCD Type 2 和 Time Travel 解决的是不同层面的问题。
-    
-
-以下以你的原始笔记为基础，保留重要代码和知识点，并补充荷兰 Data Engineer / Data Platform Engineer 面试中常见的场景题及参考回答。
-
 # Module 1. Data Ingestion & Auto Loader
 
 Bronze Layer / Ingestion
@@ -56,13 +44,9 @@ Bronze Layer / Ingestion
 |Auto Loader|自己编写数据处理逻辑|Cloud Object Storage 中的文件摄取|
 
 需要补充：
-
 - Managed Ingestion 不代表支持所有数据库、所有认证方式和所有 CDC 场景。
-    
 - Community Connector 不代表一定没有 SLA，而是不能默认认为 Databricks 官方为其提供完整的产品级支持和 SLA。
-    
 - Auto Loader 主要用于文件摄取，不是数据库 CDC Connector。
-    
 
 典型架构：
 
@@ -88,27 +72,30 @@ Auto Loader 是 Databricks 用于增量摄取 Cloud Object Storage 文件的机�
 
 它使用：
 
-```
+```python
 .format("cloudFiles")
 ```
 
 主要能力：
 
 1. Incremental File Discovery：增量发现新文件。
-    
 2. Schema Inference：自动推断 Schema。
-    
 3. Schema Evolution：检测新增字段。
-    
 4. Scalable File Discovery：支持大规模文件发现。
-    
 5. Exactly-once processing：配合正确的 Checkpoint 和目标写入机制，实现可靠的文件处理语义。
-    
 
 例如：
 
-```
-from pyspark.sql.functions import colorder_raw = (    spark.readStream        .format("cloudFiles")        .option("cloudFiles.format", "csv")        .option(            "cloudFiles.schemaLocation",            "/Volumes/main/raw/metadata/schema/"        )        .load("s3://company-bucket/orders/"))order_raw = order_raw.withColumn(    "ingest_timestamp",    col("_metadata.file_modification_time"))
+```python
+from pyspark.sql.functions import color
+der_raw = ( spark.readStream        
+.format("cloudFiles")        
+.option("cloudFiles.format", "csv")        
+.option("cloudFiles.schemaLocation","/Volumes/main/raw/metadata/schema/")        .load("s3://company-bucket/orders/")
+)
+
+order_raw = order_raw.
+withColumn( "ingest_timestamp",col("_metadata.file_modification_time"))
 ```
 
 ### Schema Location 和 Checkpoint Location 的区别
@@ -124,8 +111,10 @@ from pyspark.sql.functions import colorder_raw = (    spark.readStream        .f
 
 如果使用 `writeStream` 写入 Delta Table：
 
-```
-query = (    order_raw.writeStream        .format("delta")        .option(            "checkpointLocation",            "/Volumes/main/raw/metadata/checkpoint/"        )        .toTable("main.bronze.orders"))
+```python
+query = ( order_raw.writeStream        
+	.format("delta")        
+	.option("checkpointLocation","/Volumes/main/raw/metadata/checkpoint/")        .toTable("main.bronze.orders"))
 ```
 
 在实际生产中，建议将 Schema 和 Checkpoint 分别放在持久化的、受控的存储路径中。
@@ -148,14 +137,18 @@ _metadata
 
 使用：
 
-```
-df = (    spark.readStream        .format("cloudFiles")        .option("cloudFiles.format", "csv")        .load("s3://bucket/raw/"))df = df.select(    "*",    "_metadata")
+```python
+df = (spark.readStream        
+.format("cloudFiles")        
+.option("cloudFiles.format", "csv")        
+.load("s3://bucket/raw/"))
+df = df.select( "*", "_metadata")
 ```
 
 也可以选择其中的具体字段：
 
-```
-df = df.withColumn(    "file_path",    col("_metadata.file_path"))
+```sql
+df = df.withColumn( "file_path", col("_metadata.file_path"))
 ```
 
 生产建议： 如果只需要文件名、路径、修改时间等信息，优先选择需要的字段，不要无意义地将整个 `_metadata` STRUCT 都写入目标表。
@@ -164,8 +157,10 @@ df = df.withColumn(    "file_path",    col("_metadata.file_path"))
 
 如果要记录真正的 Ingestion Timestamp：
 
-```
-from pyspark.sql.functions import current_timestampdf = df.withColumn(    "ingest_timestamp",    current_timestamp())
+```python
+from pyspark.sql.functions 
+import current_timestamp
+df = df.withColumn("ingest_timestamp", current_timestamp())
 ```
 
 这两个字段最好分开保存：
@@ -182,7 +177,6 @@ Auto Loader 有两种文件发现模式。
 
 ![Auto Loader 自动加载器与文件事件概述 - Azure Databricks | Microsoft Learn](https://images.openai.com/static-rsc-4/YqE8f6QrfU3poYtuhvJcbLEo8sJivZxm6FF-r42IDVawt2ZYP7frxnh2z290572xjoaWJxXW4pfPQnx5JoBwNKbM_XVUDgM8UVbK2HtKSTe-IfSy8Ov3ehotcX7xYJkWgVl1eAXJp_DkIPX92zucbgMOZNVh2V2_XDT4MrJVRnQ?purpose=inline)
 
-[learn.microsoft.com](https://learn.microsoft.com/zh-cn/azure/databricks/ingestion/cloud-object-storage/auto-loader/file-events-explained)
 
 A. Directory Listing
 
@@ -200,13 +194,9 @@ Identify New Files
 ```
 
 特点：
-
 - 定期扫描目录。
-    
 - 对文件数量较少的场景比较简单。
-    
 - 需要考虑目录扫描成本。
-    
 
 B. File Notification / Managed File Events
 
@@ -244,11 +234,8 @@ Auto Loader
 特点：
 
 - 通过事件通知发现文件。
-    
 - 不需要反复扫描整个目录。
-    
 - 更适合大规模文件摄取。
-    
 
 注意两个细节：
 
@@ -279,18 +266,19 @@ Auto Loader 可以检测新增字段。
 
 常见模式：
 
-|Mode|新字段出现时|处理方式|
-|---|---|---|
-|`addNewColumns`|检测到新字段|更新 Schema，并触发流重启|
-|`addNewColumnsWithTypeWidening`|新字段或允许的类型拓宽|更新 Schema，并触发流重启|
-|`rescue`|不更新原 Schema|将未匹配数据放入 `_rescued_data`|
-|`failOnNewColumns`|检测到新字段|失败并停止 Streaming Query|
-|`none`|不自动更新 Schema|不更新 Schema；未匹配数据可按配置被丢弃或救援|
+| Mode                            | 新字段出现时       | 处理方式                       |
+| ------------------------------- | ------------ | -------------------------- |
+| `addNewColumns`                 | 检测到新字段       | 更新 Schema，并触发流重启           |
+| `addNewColumnsWithTypeWidening` | 新字段或允许的类型拓宽  | 更新 Schema，并触发流重启           |
+| `rescue`                        | 不更新原 Schema  | 将未匹配数据放入 `_rescued_data`   |
+| `failOnNewColumns`              | 检测到新字段       | 失败并停止 Streaming Query      |
+| `none`                          | 不自动更新 Schema | 不更新 Schema；未匹配数据可按配置被丢弃或救援 |
 
 示例：
 
-```
-.option(    "cloudFiles.schemaEvolutionMode",    "addNewColumns")
+```python
+
+.option( "cloudFiles.schemaEvolutionMode", "addNewColumns")
 ```
 
 重要： `addNewColumns` 检测到新字段后，当前 Streaming Query 会失败，需要重新启动，之后使用更新后的 Schema 继续处理。
@@ -318,10 +306,9 @@ Continue Processing
 当数据可以被读取，但字段无法匹配当前 Schema 时，可以将这些数据保存在 `_rescued_data` 中。
 
 例如：
-
 预期：
 
-```
+```json
 {
   "id": 1,
   "age": 25
@@ -330,7 +317,7 @@ Continue Processing
 
 实际：
 
-```
+```json
 {
   "id": 1,
   "age": "unknown",
@@ -341,9 +328,7 @@ Continue Processing
 其中：
 
 - `country`：Schema 中不存在的字段。
-    
 - `age`：类型不符合预期。
-    
 
 根据具体格式和配置，这些无法正常匹配的字段可以进入 `_rescued_data`。
 
@@ -357,17 +342,11 @@ Continue Processing
 
 `badRecordsPath` 和 `_rescued_data` 不是同一个东西。
 
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on Google Cloud
-
-+1
-
 ## 1.6 Auto Loader 读取 Nested JSON
 
 例如 JSON：
 
-```
+```json
 {
   "id": 1,
   "customer": {
@@ -409,14 +388,15 @@ items: array
 
 直接访问 STRUCT：
 
-```
-df.select(    "id",    "customer.name",    "customer.address.city")
+```python
+df.select( "id", "customer.name",  "customer.address.city")
 ```
 
 处理 ARRAY：
 
-```
-from pyspark.sql.functions import explodedf.select(    "id",    explode("items").alias("item"))
+```python
+from pyspark.sql.functions import explode
+df.select( "id", explode("items").alias("item"))
 ```
 
 结果：
@@ -428,8 +408,12 @@ from pyspark.sql.functions import explodedf.select(    "id",    explode("items")
 
 其他有用的函数：
 
-```
-from pyspark.sql.functions import (    explode,    explode_outer,    posexplode,    col)# 保留原始数组为空的记录df.select(    "id",    explode_outer("items").alias("item"))# 同时获取数组下标df.select(    "id",    posexplode("items").alias("position", "item"))
+```python
+from pyspark.sql.functions import ( explode, explode_outer,posexplodecol)
+# 保留原始数组为空的记录
+df.select(  "id", explode_outer("items").alias("item"))
+# 同时获取数组下标
+df.select(  "id", posexplode("items").alias("position", "item"))
 ```
 
 ## Module 1 — 面试问题
@@ -475,7 +459,6 @@ Streaming Processing
 - 如何管理 Streaming State？
     
 - 如何控制数据处理频率？
-    
 
 ## 2.1 Structured Streaming 的基本工作模式
 
@@ -507,8 +490,14 @@ Incoming Data
 
 例如：
 
-```
-query = (    df.writeStream        .format("delta")        .option("checkpointLocation", checkpoint_path)        .trigger(processingTime="30 seconds")        .toTable("bronze.orders"))
+```python
+query = (  
+	df.writeStream       
+	.format("delta")        
+	.option("checkpointLocation", checkpoint_path)
+	.trigger(processingTime="30 seconds")        
+	.toTable("bronze.orders")
+)
 ```
 
 每隔 30 秒尝试启动一个处理批次。
@@ -532,13 +521,13 @@ Continuous Processing
 
 示例：
 
-```
+```python
 .trigger(processingTime="30 seconds")
 ```
 
 适合持续运行的 Streaming Job。
 
-```
+```python
 .trigger(availableNow=True)
 ```
 
@@ -605,20 +594,10 @@ Resume processing
 注意：
 
 - 不要在正常重启时删除 Checkpoint。
-    
 - 不同 Streaming Query 不应该共用同一个 Checkpoint。
-    
 - 更换 Checkpoint Location 通常意味着一个新的 Query，从新的进度开始处理。
-    
 - Stateful Query 重启时，State Schema 需要与原来的兼容。
-    
 - Checkpoint 应保存在持久化存储中。
-    
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
 ### Exactly-once Semantics
 
 你需要区分三个概念：
@@ -632,22 +611,16 @@ Databricks on AWS
 Spark Checkpoint 帮助跟踪数据处理进度，但不能单独保证所有外部 Sink 都具有 Exactly-once。
 
 例如：
-
 - Kafka Source + Delta Sink：在正确配置的情况下，可以获得端到端的 Exactly-once 处理语义。
     
 - 外部 REST API：请求可能成功，但 Spark 没有收到成功响应，重试时可能重复调用。
-    
 
 所以对于外部系统，通常还需要：
 
 - Idempotency Key
-    
 - Upsert
-    
 - Deduplication
-    
 - Transactional Writes（如果目标系统支持）
-    
 
 ## 2.4 Watermark & Window Aggregation
 
@@ -669,8 +642,11 @@ C 是 Late-arriving Data。
 
 ### Window Aggregation
 
-```
-from pyspark.sql import functions as Fresult = (    stream        .withWatermark("event_time", "10 minutes")        .groupBy(            F.window("event_time", "5 minutes")        )        .count())
+```python
+from pyspark.sql import functions as F
+result = (
+	stream.withWatermark("event_time", "10 minutes")        
+	.groupBy(F.window("event_time", "5 minutes")).count())
 ```
 
 假设：
@@ -711,7 +687,6 @@ Watermark 用于：
 3. 限制 State Store 的增长。
     
 4. 降低长期运行 Streaming Query 的内存和存储压力。
-    
 
 假设 Watermark 为 10 分钟：
 
@@ -724,10 +699,6 @@ Watermark ≈ 10:20
 对于 Event Time 早于 Watermark 的数据，系统不再保证继续接受并更新相关结果。
 
 注意：Watermark 不是简单的定时器，也不是说每个窗口结束 10 分钟后就立即删除 State。它是基于已观测到的 Event Time 推进的处理边界。
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on Google Cloud
 
 ## 2.5 Stream-Static Join
 
@@ -743,8 +714,10 @@ Static Customer Table
 
 代码：
 
-```
-orders = spark.readStream.table("bronze.orders")customers = spark.read.table("silver.customers")result = orders.join(    customers,    "customer_id")
+```python
+orders = spark.readStream.table("bronze.orders")
+customers = spark.read.table("silver.customers")
+result = orders.join(customers, "customer_id")
 ```
 
 特点：
@@ -754,10 +727,9 @@ orders = spark.readStream.table("bronze.orders")customers = spark.read.table("si
 - Static Data 是一个批次快照。
     
 - 新到达的 Streaming Records 可以与当前 Static Data 进行 Join。
-    
+
 
 但需要注意：
-
 如果 Customer Table 后续更新，之前已经处理过的 Order 不会因为 Static Table 变化而自动重新计算。
 
 例如：
@@ -767,14 +739,7 @@ orders = spark.readStream.table("bronze.orders")customers = spark.read.table("si
 10:30 Customer A changes address
 ```
 
-之前处理的 Order 1 不会自动使用新地址重新计算。
-
-这就是你原笔记中：
-
-> only stream table trigger the join processing
-
-的准确含义。
-
+之前处理的 Order 1 不会自动使用新地址重新计算
 如果需要随着维度变化更新历史聚合，Materialized View 或其他增量计算架构可能更适合。
 
 ## 2.6 ForeachBatch
@@ -784,26 +749,32 @@ orders = spark.readStream.table("bronze.orders")customers = spark.read.table("si
 常见场景：
 
 - MERGE / UPSERT
-    
 - 写入多个 Delta Tables
-    
 - 调用 JDBC
-    
 - 调用 REST API
-    
 - 执行自定义 Batch Processing
-    
 
 代码：
 
-```
-from delta.tables import DeltaTabledef mergeToSilver(batchDF, batchId):    deltaTable = DeltaTable.forName(        spark,        "silver.flight"    )    (        deltaTable.alias("t")        .merge(            batchDF.alias("s"),            "t.flight_id = s.flight_id"        )        .whenMatchedUpdateAll()        .whenNotMatchedInsertAll()        .execute()    )
+```python
+from delta.tables import DeltaTable
+def mergeToSilver(batchDF, batchId):    
+	deltaTable = DeltaTable.forName(spark,"silver.flight")    
+	(deltaTable.alias("t").merge(batchDF.alias("s"),"t.flight_id = s.flight_id")     .whenMatchedUpdateAll()
+	.whenNotMatchedInsertAll()        
+	.execute())
 ```
 
 调用：
 
-```
-query = (    stream.writeStream        .foreachBatch(mergeToSilver)        .option("checkpointLocation", checkpoint_path)        .start())query.awaitTermination()
+```python
+query = (    
+	stream.writeStream 
+	.foreachBatch(mergeToSilver)        
+	.option("checkpointLocation", checkpoint_path)
+	.start())
+
+query.awaitTermination()
 ```
 
 ### batchDF 和 batchId
@@ -820,11 +791,8 @@ query = (    stream.writeStream        .foreachBatch(mergeToSilver)        .opti
 因此：
 
 - 使用 batchId 实现幂等处理。
-    
 - 对目标表使用 MERGE / UPSERT。
-    
 - 避免简单的重复 APPEND。
-    
 
 另外，`foreachBatch` 内部使用普通 Spark Batch API，因此可以使用 MERGE，而不是直接将 Streaming DataFrame 当作普通 Batch DataFrame 处理。
 
@@ -853,7 +821,45 @@ The query may fail to recover because the state schema or stateful operator stru
 Q6. Why would you use foreachBatch instead of a regular writeStream?
 
 I would use foreachBatch when I need custom batch logic, such as MERGE, writing to multiple destinations or interacting with external systems.
+```python
+def write_multiple_sinks(batchDF, batchId):
 
+    # Target 1: Write to Bronze
+    batchDF.write \
+        .format("delta") \
+        .mode("append") \
+        .saveAsTable("bronze.flight")
+
+    # Target 2: Write to Silver
+    cleanDF = batchDF.dropDuplicates(["flight_id"])
+
+    deltaTable = DeltaTable.forName(
+        spark, "silver.flight"
+    )
+
+    (
+        deltaTable.alias("t")
+        .merge(
+            cleanDF.alias("s"),
+            "t.flight_id = s.flight_id"
+        )
+        .whenMatchedUpdateAll()
+        .whenNotMatchedInsertAll()
+        .execute()
+    )
+
+    # Target 3: Write to Audit
+    auditDF = spark.createDataFrame(
+        [(batchId, batchDF.count())],
+        ["batch_id", "record_count"]
+    )
+
+    auditDF.write \
+        .format("delta") \
+        .mode("append") \
+        .saveAsTable("audit.flight")
+
+```
 Q7. What is the limitation of a Stream-Static Join?
 
 Updates to the static DataFrame do not automatically reprocess previously processed streaming records.
@@ -872,7 +878,7 @@ Schema Enforcement 是 Delta Lake 的数据写入保护机制。
 
 假设目标 Table：
 
-```
+```SQL
 CREATE TABLE products (
     product_id INT,
     price DOUBLE
@@ -898,7 +904,6 @@ category
 - Maintain data consistency.
     
 - Avoid accidental data corruption.
-    
 
 ## 3.2 Schema Evolution
 
@@ -922,8 +927,12 @@ category
 
 可以使用：
 
-```
-df.write \    .format("delta") \    .option("mergeSchema", "true") \    .mode("append") \    .saveAsTable("products")
+```python
+df.write \    
+	.format("delta") \    
+	.option("mergeSchema", "true") \    
+	.mode("append") \    
+	.saveAsTable("products")
 ```
 
 结果：
@@ -967,6 +976,10 @@ Auto Loader detects new field
        |
        v
 DataFrame Schema evolves
+Sink 层
+`mergeSchema = true` 解决的是：当 DataFrame 中出现目标 Delta Table 没有的新字段时，是否允许把新字段加入目标表
+或.withSchemaEvolution() in upsert merge
+`mergeSchema` 常见于 DataFrameWriter；`withSchemaEvolution()` 用于 Delta MERGE。
        |
        v
 Delta Table Schema needs to evolve
@@ -977,15 +990,11 @@ mergeSchema / Pipeline evolution
 
 源数据能够识别新字段，不代表目标 Delta Table 一定自动接受新字段。
 
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
 ## 3.3 ADD / RENAME / DROP COLUMN
 
 ### ADD COLUMN
 
-```
+```SQL
 ALTER TABLE products
 ADD COLUMNS (
     category STRING
@@ -994,19 +1003,17 @@ ADD COLUMNS (
 
 ### RENAME COLUMN
 
-```
+```SQL
 ALTER TABLE products
 RENAME COLUMN price_new TO price;
 ```
 
 ### DROP COLUMN
 
-```
+```SQL
 ALTER TABLE products
 DROP COLUMN old_column;
 ```
-
-这里需要特别修正你原笔记：
 
 这些操作并不意味着所有情况下都只更新 Metadata 且永远不重写数据。
 
@@ -1017,13 +1024,9 @@ DROP COLUMN old_column;
 如果需要真正移除旧数据，还需要考虑：
 
 - Rewrite data files
-    
 - Deletion Vectors（如适用）
-    
 - VACUUM
-    
 - Retention policies
-    
 
 而且 Schema 变更的兼容性取决于 Delta Protocol 和客户端版本。
 
@@ -1056,7 +1059,7 @@ sensor_value: LONG
 
 可以考虑启用 Type Widening：
 
-```
+```SQL
 ALTER TABLE sensor_reading
 SET TBLPROPERTIES (
     'delta.enableTypeWidening' = 'true'
@@ -1066,11 +1069,8 @@ SET TBLPROPERTIES (
 注意：
 
 - 不是所有数据类型之间都可以拓宽。
-    
 - Type Widening 与普通 CAST 不同。
-    
 - 需要考虑 Writer Protocol 和 Reader Compatibility。
-    
 
 ## 3.5 Generated Columns
 
@@ -1078,7 +1078,7 @@ Generated Column 是由表达式自动计算的字段。
 
 例如：
 
-```
+```SQL
 CREATE TABLE product (
     product_id INT,
     price DOUBLE,
@@ -1092,7 +1092,7 @@ CREATE TABLE product (
 
 插入数据：
 
-```
+```SQL
 INSERT INTO product (
     product_id,
     price
@@ -1111,30 +1111,23 @@ price_taxed = 120
 特点：
 
 - 不需要手动提供 Generated Column。
-    
 - 由定义的表达式计算。
-    
 - 值保存在 Table 中，而不是每次查询动态计算。
-    
 
 适用场景：
 
 - Derived Date Columns
-    
 - Computed Business Attributes
-    
 - Partitioning Columns
-    
 
 ## 3.6 Identity Columns
 
 Identity Column 用于自动生成唯一 ID。
 
 有两种：
-
 ### GENERATED ALWAYS AS IDENTITY
 
-```
+```SQl
 CREATE TABLE customer (
     customer_sk BIGINT
         GENERATED ALWAYS AS IDENTITY,
@@ -1146,7 +1139,7 @@ CREATE TABLE customer (
 
 ### GENERATED BY DEFAULT AS IDENTITY
 
-```
+```sql
 CREATE TABLE customer (
     customer_sk BIGINT
         GENERATED BY DEFAULT AS IDENTITY,
@@ -1159,14 +1152,10 @@ CREATE TABLE customer (
 常见场景：
 
 - Surrogate Key
-    
 - Data Warehouse Dimension Table
-    
 - Historical Data Migration
-    
 
 非常重要的补充：Delta Identity Columns 会禁用并发事务写入该表的能力。
-
 因此，在高并发写入场景中不能简单地把 Identity Column 当作普通数据库 Sequence 使用。
 
 ## 3.7 VARIANT vs STRUCT
@@ -1175,7 +1164,7 @@ VARIANT 是用于存储半结构化数据的类型。
 
 例如：
 
-```
+```json
 {
   "sensor_id": "5001",
   "temp": 24.2,
@@ -1185,7 +1174,7 @@ VARIANT 是用于存储半结构化数据的类型。
 
 插入：
 
-```
+```sql
 INSERT INTO iot_event
 VALUES (
     1,
@@ -1197,7 +1186,7 @@ VALUES (
 
 读取：
 
-```
+```SQL
 SELECT
     payload:sensor_id::STRING AS sensor_id,
     payload:temp::DOUBLE AS temp
@@ -1218,13 +1207,9 @@ VARIANT 在 Databricks 中并不是简单地等同于原始 JSON 字符串，它
 适合：
 
 - IoT Events
-    
 - Third-party API Responses
-    
 - Dynamic JSON Payloads
-    
 - Semi-structured Data
-    
 
 ## Module 3 — 面试问题
 
@@ -1257,24 +1242,19 @@ STRUCT uses a predefined schema, while VARIANT is designed for flexible semi-str
 Data Quality / Data Modeling
 
 这一部分建议理解为两个不同层次：
-
 1. 数据进入 Table 时如何保证数据合法。
-    
 2. 数据随着时间变化时如何保留历史。
-    
 
+可以理解为：Constraints 更关注数据能不能进入表；Expectations 更关注 Pipeline 如何处理不合格的数据。
 ## 4.1 Delta Constraints
 
 Delta Lake 支持两类 Enforced Constraints：
-
 - NOT NULL
-    
 - CHECK
-    
 
 例如：
 
-```
+```SQL
 CREATE TABLE orders (
     order_id BIGINT,
     amount DOUBLE,
@@ -1296,7 +1276,7 @@ CREATE TABLE orders (
 
 如果插入：
 
-```
+```SQL
 INSERT INTO orders
 VALUES (1, -100, 'pending');
 ```
@@ -1305,7 +1285,7 @@ VALUES (1, -100, 'pending');
 
 ### NOT NULL
 
-```
+```SQL
 CREATE TABLE customer (
     customer_id BIGINT NOT NULL,
     name STRING
@@ -1314,7 +1294,7 @@ CREATE TABLE customer (
 
 ### CHECK
 
-```
+```SQL
 ALTER TABLE orders
 ADD CONSTRAINT valid_amount
 CHECK (amount > 0);
@@ -1322,7 +1302,7 @@ CHECK (amount > 0);
 
 删除：
 
-```
+```SQL
 ALTER TABLE orders
 DROP CONSTRAINT valid_amount;
 ```
@@ -1331,15 +1311,13 @@ DROP CONSTRAINT valid_amount;
 
 ## 4.2 Primary Key / Foreign Key
 
-这是原笔记中必须纠正的知识点。
-
 在 Databricks Unity Catalog 中，Primary Key、Foreign Key 和 Unique Constraints 通常是 Informational Constraints。
 
 它们主要用于声明数据关系，不会自动保证唯一性或非 NULL。
 
 例如：
 
-```
+```SQL
 CREATE TABLE customers (
     customer_id BIGINT NOT NULL,
     customer_name STRING,
@@ -1353,7 +1331,7 @@ CREATE TABLE customers (
 
 如果需要真正保证唯一性，需要在 ETL 过程中主动检查：
 
-```
+```SQL
 SELECT
     customer_id,
     COUNT(*) AS cnt
@@ -1363,50 +1341,42 @@ HAVING COUNT(*) > 1;
 ```
 
 可以使用：
-
 - Deduplication
-    
 - MERGE
-    
 - Data Quality Expectations
-    
 - Validation Queries
-    
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
 
 ## 4.3 Delta Constraints vs Pipeline Expectations
 
 两者容易混淆。
 
-|特性|Delta CHECK|Pipeline Expectations|
-|---|---|---|
-|所属层|Delta Table|Lakeflow Pipeline|
-|主要用途|强制数据完整性|数据质量监控和处理|
-|违规行为|Transaction 失败|Warn / Drop / Fail|
-|是否记录通过和失败数量|不作为主要功能|是|
-|是否适合隔离坏数据|需要额外逻辑|可以结合 Quarantine Table|
+| 特性          | Delta CHECK    | Pipeline Expectations |
+| ----------- | -------------- | --------------------- |
+| 所属层         | Delta Table    | Lakeflow Pipeline     |
+| 主要用途        | 强制数据完整性        | 数据质量监控和处理             |
+| 违规行为        | Transaction 失败 | Warn / Drop / Fail    |
+| 是否记录通过和失败数量 | 不作为主要功能        | 是                     |
+| 是否适合隔离坏数据   | 需要额外逻辑         | 可以结合 Quarantine Table |
+|             |                |                       |
 
 ### Pipeline Expectations
 
 三种核心方式：
 
-```
-@dp.expect(    "valid_age",    "age >= 0")
+```python
+@dp.expect( "valid_age", "age >= 0")
 ```
 
 记录违规数据，但不丢弃。
 
-```
-@dp.expect_or_drop(    "valid_age",    "age >= 0")
+```python
+@dp.expect_or_drop("valid_age", "age >= 0")
 ```
 
 丢弃违规数据。
 
-```
-@dp.expect_or_fail(    "valid_age",    "age >= 0")
+```python
+@dp.expect_or_fail("valid_age", "age >= 0")
 ```
 
 遇到违规数据时，Pipeline Update 失败。
@@ -1417,22 +1387,23 @@ Databricks on AWS
 
 例如：
 
-```
-@dp.tabledef orders_valid():    return (        spark.readStream.table("bronze.orders")        .filter("amount > 0")    )
-```
-
-```
-@dp.tabledef orders_quarantine():    return (        spark.readStream.table("bronze.orders")        .filter("amount <= 0")    )
+```python
+@dp.table
+def orders_valid():    
+	return (spark.readStream.table("bronze.orders").filter("amount > 0"))
 ```
 
+```python
+@dp.table
+def orders_quarantine():    
+	return (spark.readStream.table("bronze.orders").filter("amount <= 0"))
+```
 实际生产还应考虑 NULL、Schema Error、缺失字段等情况，并避免重复读取产生不一致的结果。
 
 ## 4.4 SCD — Slowly Changing Dimensions
 
 SCD 用于处理 Dimension Table 随着时间变化的情况。
-
 例如：
-
 ```
 Customer ID = 1001
 
@@ -1456,7 +1427,7 @@ City = Rotterdam
 
 直接更新：
 
-```
+```SQL
 MERGE INTO dim_customer t
 USING staging_customer s
 ON t.customer_id = s.customer_id
@@ -1487,9 +1458,7 @@ Amsterdam 被覆盖。
 ### SCD Type 2
 
 SCD Type 2 通过保留多个版本来保存历史。
-
 常见字段：
-
 ```
 customer_id
 customer_name
@@ -1501,10 +1470,10 @@ is_current
 
 例如：
 
-|customer_id|city|effective_date|end_date|is_current|
-|---|---|---|---|---|
-|1001|Amsterdam|2025-01-01|2026-06-01|false|
-|1001|Rotterdam|2026-06-01|NULL|true|
+| customer_id | city      | effective_date | end_date   | is_current |
+| ----------- | --------- | -------------- | ---------- | ---------- |
+| 1001        | Amsterdam | 2025-01-01     | 2026-06-01 | false      |
+| 1001        | Rotterdam | 2026-06-01     | NULL       | true       |
 
 处理流程：
 
@@ -1524,25 +1493,9 @@ Close Existing Record
 Insert New Version
 ```
 
-你原笔记中的 SQL 是这个逻辑：
-
-```
--- Identify changed customers
-CREATE TEMP TABLE changed_customers AS
-SELECT src.*
-FROM staging_customer src
-LEFT JOIN dim_customer tgt
-    ON tgt.customer_id = src.customer_id
-   AND tgt.is_current = TRUE
-WHERE tgt.customer_id IS NULL
-   OR tgt.city <> src.city;
-```
-
-这里需要注意 NULL 比较问题。生产中更稳妥的方式是使用支持 NULL-safe comparison 的 `<=>`。
-
 关闭旧记录：
 
-```
+```SQL
 UPDATE dim_customer tgt
 SET
     end_date = CURRENT_DATE,
@@ -1556,8 +1509,7 @@ AND EXISTS (
 ```
 
 插入新版本：
-
-```
+```SQL
 INSERT INTO dim_customer (
     customer_id,
     city,
@@ -1577,15 +1529,10 @@ FROM changed_customers;
 生产代码还需要处理：
 
 - 同一天同一个 Key 多次变化。
-    
 - Late-arriving CDC Events。
-    
 - Duplicate Events。
-    
 - Source Deletes。
-    
 - Multiple Changes in One Batch。
-    
 
 ### SCD Type 2 vs Delta Time Travel
 
@@ -1599,11 +1546,8 @@ FROM changed_customers;
 |可以长期保留业务历史|受数据和 Log Retention 限制|
 
 例如：
-
 - SCD2：查询客户在 2025 年住在哪个城市。
-    
 - Time Travel：查询 Delta Table 在 2025 年某个版本是什么样子。
-    
 
 不能用 Time Travel 代替 SCD Type 2。
 
@@ -1636,22 +1580,19 @@ I would use GROUP BY and HAVING COUNT(*) > 1, or implement deduplication and key
 # Module 5. CDC & Change Data Feed
 
 Incremental Processing
-
-这是你笔记中另一个核心模块。
-
 先区分三个概念：
 
-|Concept|作用|
-|---|---|
-|CDC|捕获源数据库发生的变化|
-|CDF|读取 Delta Table 中发生的行级变化|
-|MERGE|将源端变化应用到目标 Delta Table|
+| Concept | 作用                      |
+| ------- | ----------------------- |
+| CDC     | 捕获源数据库发生的变化             |
+| CDF     | 读取 Delta Table 中发生的行级变化 |
+| MERGE   | 将源端变化应用到目标 Delta Table  |
 
 ## 5.1 CDC 的基本流程
 
 例如源数据库发生：
 
-```
+```SQL
 INSERT customer 1001
 UPDATE customer 1002
 DELETE customer 1003
@@ -1668,11 +1609,8 @@ CDC 将这些变化转换成事件：
 通常还会有：
 
 - Event Timestamp
-    
 - Sequence Number
-    
 - Transaction ID
-    
 - Source Offset
     
 
@@ -1682,7 +1620,7 @@ CDC 将这些变化转换成事件：
 
 例如：
 
-```
+```SQL
 MERGE INTO silver.customers AS target
 USING bronze.customers AS source
 ON target.customer_id = source.customer_id
@@ -1719,8 +1657,13 @@ customer_id = 1001
 
 使用 Window Function 选取最新事件。
 
-```
-from pyspark.sql import functions as Ffrom pyspark.sql.window import Windoww = (    Window        .partitionBy("customer_id")        .orderBy(            F.col("event_timestamp").desc(),            F.col("sequence_number").desc()        ))latest_changes = (    source_df        .withColumn("rn", F.row_number().over(w))        .filter(F.col("rn") == 1)        .drop("rn"))
+```python
+from pyspark.sql import functions as F
+from pyspark.sql.window import Window
+w = (Window.partitionBy("customer_id")
+	.orderBy(F.col("event_timestamp").desc(),F.col("sequence_number").desc()))
+
+latest_changes = (source_df.withColumn("rn", F.row_number().over(w))        .filter(F.col("rn") == 1)        .drop("rn"))
 ```
 
 然后再执行 MERGE。

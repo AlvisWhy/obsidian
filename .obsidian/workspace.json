@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Databricks/Databricks Architecture.md",
+                "file": "Databricks/Databricks Overall.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Databricks Architecture"
+              "title": "Databricks Overall"
             }
           }
         ]
@@ -106,7 +106,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "Databricks/Databricks Architecture.md",
+                "file": "Databricks/Databricks Overall.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -197,19 +197,20 @@
   },
   "active": "3924df99a475bcc3",
   "lastOpenFiles": [
+    "Databricks/Project setup(x).md",
+    "Databricks/Pyspark.md",
+    "Databricks/Databricks Overall.md",
+    "Databricks/Databricks Compute.md",
+    "Databricks/Databricks Commands & DBUtils.md",
+    "Databricks/SPARK Core Structure.md",
     "Databricks/Databricks Asset Bundles (DAB).md",
+    "Kafka/kafka.md",
+    "Databricks/Databricks Architecture.md",
     "未命名 1.base",
     "未命名.base",
     "2026-11-26.md",
-    "Databricks/Databricks Architecture.md",
-    "Databricks/Pyspark.md",
     "Databricks/SparkSQL.md",
-    "Databricks/SPARK Core Structure.md",
-    "Databricks/Databricks Commands & DBUtils.md",
-    "Databricks/Databricks Compute.md",
-    "Databricks/Databricks Overall.md",
     "Shell/shell.md",
-    "Databricks/Project setup(x).md",
     "未命名 1.canvas",
     "2026-11-23.md",
     "GCP/GCP Data Engineer Services.md",

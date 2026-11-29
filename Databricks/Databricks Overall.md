@@ -1663,7 +1663,7 @@ from pyspark.sql.window import Window
 w = (Window.partitionBy("customer_id")
 	.orderBy(F.col("event_timestamp").desc(),F.col("sequence_number").desc()))
 
-latest_changes = (source_df.withColumn("rn", F.row_number().over(w))        .filter(F.col("rn") == 1)        .drop("rn"))
+latest_changes = (source_df.withColumn("rn", F.row_number().over(w))        .filter(F.col("rn") == 1).drop("rn"))
 ```
 
 然后再执行 MERGE。
@@ -1677,17 +1677,13 @@ CDF 是 Delta Lake 提供的行级变化读取能力。
 可以记录：
 
 - INSERT
-    
 - UPDATE_PREIMAGE
-    
 - UPDATE_POSTIMAGE
-    
 - DELETE
-    
 
 启用：
 
-```
+```SQL
 CREATE TABLE books (
     book_id BIGINT,
     title STRING
@@ -1699,7 +1695,7 @@ TBLPROPERTIES (
 
 已有表：
 
-```
+```SQL
 ALTER TABLE books
 SET TBLPROPERTIES (
     delta.enableChangeDataFeed = true
@@ -1708,74 +1704,64 @@ SET TBLPROPERTIES (
 
 读取：
 
-```
-cdf_df = (    spark.readStream        .format("delta")        .option("readChangeFeed", "true")        .option("startingVersion", 2)        .table("customers_silver"))
+```python
+cdf_df = ( 
+	spark.readStream.format("delta")
+		.option("readChangeFeed", "true")        
+		.option("startingVersion", 2)        
+		.table("customers_silver")
+)
 ```
 
 CDF 通常还提供以下元数据字段：
 
-|Column|Meaning|
-|---|---|
-|`_change_type`|insert / update_preimage / update_postimage / delete|
-|`_commit_version`|Delta Commit Version|
-|`_commit_timestamp`|Commit Time|
+| Column              | Meaning                                              |
+| ------------------- | ---------------------------------------------------- |
+| `_change_type`      | insert / update_preimage / update_postimage / delete |
+| `_commit_version`   | Delta Commit Version                                 |
+| `_commit_timestamp` | Commit Time                                          |
 
 例如：
 
+```python
+cdf_df.select( "customer_id",    "city",    "_change_type",    "_commit_version")
 ```
-cdf_df.select(    "customer_id",    "city",    "_change_type",    "_commit_version")
-```
+version 只需要在第一次跑的时候定义（不定义从0开始也可以），后面的时候会去根据checkpoint去定位
 
 ### CDF 和普通 Delta Streaming Read 的区别
 
-|特性|Normal Streaming Read|CDF|
-|---|---|---|
-|Append|支持|支持|
-|Update|默认不适合直接读取|支持变化事件|
-|Delete|默认不适合直接读取|支持删除事件|
-|历史更新信息|不提供完整行级变化记录|提供 Row-level Changes|
-|典型用途|Append-only 数据流|增量同步和下游 CDC|
+| 特性     | Normal Streaming Read | CDF                  |
+| ------ | --------------------- | -------------------- |
+| Append | 支持                    | 支持                   |
+| Update | 默认不适合直接读取             | 支持变化事件               |
+| Delete | 默认不适合直接读取             | 支持删除事件               |
+| 历史更新信息 | 不提供完整行级变化记录           | 提供 Row-level Changes |
+| 典型用途   | Append-only 数据流       | 增量同步和下游 CDC          |
 
 CDF 是一种增量变化读取机制，不是自动帮你把数据同步到下游的工具。
 
 下游还需要决定如何处理：
 
 - Update
-    
 - Delete
-    
 - Deduplication
-    
 - Ordering
-    
 - Schema Evolution
-    
 
 ## 5.4 CDF 和 VACUUM
 
-你原笔记中：
-
-> When running VACUUM, CDF data also deleted.
-
-这个方向是对的，但需要更精确。
+> When running VACUUM, CDF data may also deleted.
 
 CDF 可能通过两种方式存储：
 
 1. 利用 Delta Transaction Log 推导变化。
-    
 2. 某些场景下使用独立的 Change Data Files。
-    
 
 VACUUM 删除不再被需要的底层数据文件后，可能导致对应版本的 CDF 无法再读取。
-
 因此：
-
 - CDF 不是永久历史数据库。
-    
 - CDF 可读取的历史范围受 Retention 和 VACUUM 影响。
-    
 - 如果下游需要长期保留变更历史，需要将 CDF 消费到自己的历史表或归档存储。
-    
 
 ## 5.5 AUTO CDC
 
@@ -1783,34 +1769,31 @@ VACUUM 删除不再被需要的底层数据文件后，可能导致对应版本�
 
 例如：
 
-```
-from pyspark import pipelines as dpdp.create_streaming_table(    name="silver_orders")dp.create_auto_cdc_flow(    target="silver_orders",    source="bronze_orders",    keys=["order_id"],    sequence_by="ts_ms",    apply_as_delete="op = 'd'",    except_column_list=["op", "ts_ms"],    stored_as_scd_type=1)
-```
+```python
+from pyspark import pipelines as dp
+dp.create_streaming_table(name="silver_orders")
 
-注意：你原笔记里的 API 参数 `key`、`store_as_scd_type` 等属于旧版本或不同 API 写法，当前 Python API 通常使用 `keys`、`stored_as_scd_type`。具体还要根据实际 Runtime / Lakeflow API 版本确认。
+dp.create_auto_cdc_flow(
+	target="silver_orders", 
+	source="bronze_orders", 
+	keys=["order_id"],    
+	sequence_by="ts_ms",    
+	apply_as_delete="op = 'd'",    
+	except_column_list=["op", "ts_ms"],    
+	stored_as_scd_type=1
+)
+```
 
 AUTO CDC 可以处理：
 
 - Event Ordering
-    
 - Duplicate Keys
-    
 - SCD Type 1
-    
 - SCD Type 2
-    
 - Delete Events
-    
 - Out-of-order Events
-    
 
 特别适合数据库 CDC 到 Lakehouse 的场景。
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
-+1
 
 ## Module 5 — 面试问题
 
@@ -1841,13 +1824,9 @@ Performance / Cost Optimization
 这个模块可以按照四个问题来理解：
 
 1. 如何减少小文件？
-    
 2. 如何减少查询扫描的数据量？
-    
 3. 如何提高 UPDATE / DELETE / MERGE 性能？
-    
 4. 如何自动维护 Delta Tables？
-    
 
 ## 6.1 Partitioning
 
@@ -1855,7 +1834,7 @@ Partitioning 是根据某些字段将数据组织成不同的物理目录。
 
 例如：
 
-```
+```SQL
 CREATE TABLE orders (
     order_id BIGINT,
     amount DOUBLE,
@@ -1883,7 +1862,7 @@ orders/
 
 如果查询：
 
-```
+```SQL
 SELECT *
 FROM orders
 WHERE order_date = '2026-01-02';
@@ -1894,24 +1873,17 @@ Spark 可以通过 Partition Pruning 跳过其他日期的目录。
 ### Partitioning 的优点
 
 - 减少扫描的数据。
-    
 - 改善特定查询场景。
-    
 - 支持分区级数据管理。
-    
 
 ### Partitioning 的缺点
 
 过度分区会造成：
 
 - Small Files。
-    
 - Metadata Overhead。
-    
 - 很多空目录。
-    
 - 写入任务过于分散。
-    
 
 例如：
 
@@ -1922,7 +1894,6 @@ Partition by country
 通常可能比较合理。
 
 但：
-
 ```
 Partition by customer_id
 ```
@@ -1931,8 +1902,6 @@ Partition by customer_id
 
 ### 1 GB Rule
 
-你原笔记中记录：
-
 > Partition should be 1 GB above.
 
 更准确地说，这是一个传统的经验性建议，不是 Databricks 的硬性规则。
@@ -1940,20 +1909,14 @@ Partition by customer_id
 可以将每个 Partition 最终产生的数据量在约 1 GB 以上作为初步参考，但实际设计应根据：
 
 - Table Size
-    
 - Query Patterns
-    
 - Data Distribution
-    
 - File Size
-    
 - Write Frequency
-    
 
 来决定。
 
 对于新的 Databricks Table，不应该默认先做传统 Partitioning，而应该考虑 Liquid Clustering。
-
 ## 6.2 Data Skipping
 
 Data Skipping 是 Delta Lake 减少数据扫描的重要机制。
@@ -1961,13 +1924,9 @@ Data Skipping 是 Delta Lake 减少数据扫描的重要机制。
 Delta Lake 在 Transaction Log 中维护文件级统计信息，例如：
 
 - min value
-    
 - max value
-    
 - null count
-    
 - record count
-    
 
 例如：
 
@@ -1987,28 +1946,21 @@ age max = 80
 
 查询：
 
-```
+```SQL
 SELECT *
 FROM customers
 WHERE age > 70;
 ```
 
 Spark 可以跳过不包含相关数据的文件。
-
 这叫 Data Skipping。
-
 注意：
-
 Data Skipping 不等于 Index。
-
 它主要利用文件级统计信息减少不必要的文件扫描。
-
 ## 6.3 OPTIMIZE
 
 Delta Lake 在频繁写入时可能产生很多小文件。
-
 例如：
-
 ```
 part-001.parquet  5 MB
 part-002.parquet  8 MB
@@ -2019,13 +1971,9 @@ part-004.parquet  6 MB
 过多小文件会增加：
 
 - File Listing Overhead。
-    
 - Metadata Processing。
-    
 - Query Planning Cost。
-    
 - Read Task Overhead。
-    
 
 执行：
 
@@ -2061,7 +2009,7 @@ After:
 
 例如：
 
-```
+```SQL
 ALTER TABLE orders
 SET TBLPROPERTIES (
     'delta.autoOptimize.optimizeWrite' = 'true',
@@ -2079,14 +2027,14 @@ Z-Ordering 是一种多维数据布局优化方式。
 
 例如：
 
-```
+```SQL
 OPTIMIZE orders
 ZORDER BY (customer_id);
 ```
 
 如果经常执行：
 
-```
+```SQL
 SELECT *
 FROM orders
 WHERE customer_id = 1001;
@@ -2096,23 +2044,17 @@ Z-Ordering 可以让相似的 Customer ID 更集中地分布在文件中。
 
 ![Delta 2.0 - The Foundation of your Data Lakehouse is Open | Delta Lake](https://images.openai.com/static-rsc-4/0qDE0Y06bzi6xc_WPS5rQdtW64Cycn5pT8YLCEy-9EijlMujFfUweG19qRKZLCg1MZ_vbhMnGdjOEPuG7ClD1N1I4932MdETLNGcT1631x8D6ZMNQ5V0q_fu5Ylts9ZW66_RdS5-Gp934WrToPdST-mkUewm-JXsqFvsjgmon4E?purpose=inline)
 
-[delta.io](https://delta.io/blog/2022-08-02-delta-2-0-the-foundation-of-your-data-lake-is-open/)
 
 适用场景：
 
 - 查询经常过滤某些字段。
-    
 - 字段具有较高 Cardinality。
-    
 - 文件级 Data Skipping 能够有效减少扫描。
-    
 
 注意：
 
 Z-Ordering 并不是传统数据库的 B-Tree Index。
-
 它不会创建一个独立的索引结构，而是通过数据文件布局提升 Data Skipping 效果。
-
 也不是 Cardinality 越高就一定越适合 Z-Ordering，还要看过滤频率和数据分布。
 
 ## 6.6 Liquid Clustering
@@ -2121,7 +2063,7 @@ Liquid Clustering 是 Databricks 更现代的数据布局优化方式。
 
 例如：
 
-```
+```SQL
 CREATE TABLE orders (
     order_id BIGINT,
     customer_id BIGINT,
@@ -2133,14 +2075,14 @@ CLUSTER BY (customer_id, order_date);
 
 也可以：
 
-```
+```SQL
 ALTER TABLE orders
 CLUSTER BY (customer_id, order_date);
 ```
 
 或者：
 
-```
+```SQL
 ALTER TABLE orders
 CLUSTER BY AUTO;
 ```
@@ -2148,8 +2090,6 @@ CLUSTER BY AUTO;
 ### Liquid Clustering vs Partitioning vs Z-Ordering
 
 ![Liquid Clustering With Databricks Delta Lake](https://images.openai.com/static-rsc-4/ek1Lb57Wr4Gw8KStflKKTpstqRyivQaoRDqVpNJAnbLa70WXZoQj8NuV_2EBMS5OfPraRHdJR6nh5ln_Kr0DYYSrcLNzAe8FXINBLkdHqpjvxYQgvaHOU_yrXWPzpm2tWdd0XvZw94nt_UmXGT-Z068agsMlLPzTu8pcNlX8eXY?purpose=inline)
-
-[dzone.com](https://dzone.com/articles/liquid-clustering-with-databricks-delta-lake)
 
 |特性|Partitioning|Z-Ordering|Liquid Clustering|
 |---|---|---|---|
@@ -2163,21 +2103,13 @@ CLUSTER BY AUTO;
 关键点：
 
 - Liquid Clustering 不需要传统的固定分区目录。
-    
 - 可以根据查询模式调整 Clustering Keys。
-    
 - 不需要一次性重新组织整张表。
-    
 - 通过后续 OPTIMIZE 逐步维护数据布局。
-    
 
-修正原笔记：Liquid Clustering 仍然会重写需要重新聚类的数据文件。它的优势是可以增量地执行聚类，而不是保证完全不重写已有数据。
+Liquid Clustering 仍然会重写需要重新聚类的数据文件。它的优势是可以增量地执行聚类，而不是保证完全不重写已有数据。
 
 另外，Liquid Clustering 与传统 Partitioning / Z-Ordering 不应同时使用在同一张表的同一数据布局策略中。
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
 
 ## 6.7 Predictive Optimization
 
@@ -2186,13 +2118,9 @@ Predictive Optimization 是 Databricks 提供的自动化 Table Maintenance 功�
 它可以自动执行：
 
 - OPTIMIZE
-    
 - VACUUM
-    
 - ANALYZE / Statistics Collection
-    
 - Liquid Clustering Maintenance（适用时）
-    
 
 例如：
 
@@ -2221,7 +2149,7 @@ Deletion Vector 是 Delta Lake 的一种逻辑删除机制。
 
 传统 DELETE：
 
-```
+```SQL
 DELETE FROM orders
 WHERE order_id = 1001;
 ```
@@ -2257,11 +2185,8 @@ Row 5
 优点：
 
 - 提高 DELETE 性能。
-    
 - 提高 UPDATE 性能。
-    
 - 减少频繁小规模数据变更造成的文件重写。
-    
 
 但：
 
@@ -2275,7 +2200,7 @@ VACUUM 用于删除已经不再被当前 Delta Table 版本引用的旧数据文
 
 例如：
 
-```
+```SQL
 VACUUM orders RETAIN 720 HOURS;
 ```
 
@@ -2283,14 +2208,14 @@ VACUUM orders RETAIN 720 HOURS;
 
 也可以设置：
 
-```
+```SQL
 ALTER TABLE orders
 SET TBLPROPERTIES (
     'delta.deletedFileRetentionDuration' = 'interval 30 days'
 );
 ```
 
-注意：这里正确的 Table Property 是 `delta.deletedFileRetentionDuration`，不是原笔记中的 `delta.deleteFileRetentionDuration`。
+注意：这里正确的 Table Property 是 `delta.deletedFileRetentionDuration`
 
 ### 为什么需要 VACUUM？
 
@@ -2314,24 +2239,19 @@ Version 2 更新时，可能不再引用 Version 1 的数据文件。
 这样可以支持：
 
 - Time Travel
-    
 - Concurrent Readers
-    
 - Historical Version Access
-    
 - Recovery
-    
-
 VACUUM 负责清理已经过期且不再需要的旧文件。
 
 ### VACUUM vs OPTIMIZE
 
-|Feature|OPTIMIZE|VACUUM|
-|---|---|---|
-|主要目的|优化数据布局|删除旧文件|
-|处理对象|当前有效数据文件|不再被引用的旧文件|
-|是否改善 Small Files|是|不是|
-|是否影响历史数据访问|可能产生旧版本文件|会删除过期历史数据文件|
+| Feature          | OPTIMIZE  | VACUUM      |
+| ---------------- | --------- | ----------- |
+| 主要目的             | 优化数据布局    | 删除旧文件       |
+| 处理对象             | 当前有效数据文件  | 不再被引用的旧文件   |
+| 是否改善 Small Files | 是         | 不是          |
+| 是否影响历史数据访问       | 可能产生旧版本文件 | 会删除过期历史数据文件 |
 
 ## 6.10 Delta Transaction Log
 
@@ -2352,15 +2272,10 @@ _delta_log/
 Transaction Log 记录：
 
 - Add File
-    
 - Remove File
-    
 - Metadata Changes
-    
 - Protocol Changes
-    
 - Transaction Commit Information
-    
 
 每次成功的 Transaction 会产生新的 Table Version。
 
@@ -2375,20 +2290,20 @@ Version 3 → DELETE
 
 查询历史：
 
-```
+```SQL
 DESCRIBE HISTORY orders;
 ```
 
 Time Travel：
 
-```
+```SQL
 SELECT *
 FROM orders VERSION AS OF 1;
 ```
 
 或者：
 
-```
+```SQL
 SELECT *
 FROM orders
 TIMESTAMP AS OF '2026-11-01 10:00:00';
@@ -2396,20 +2311,15 @@ TIMESTAMP AS OF '2026-11-01 10:00:00';
 
 ### Transaction Log Checkpoint
 
-你原笔记中记录：
-
 > Auto create parquet checkpoint every 10 commit.
 
-这是 Delta Lake 的传统默认行为之一，但不应当作所有场景都固定每 10 个 Commit 创建一次的绝对规则。
+这是 Delta Lake 的传统默认行为之一。
 
 Checkpoint 的作用：
 
 - 减少读取大量 JSON Transaction Logs 的开销。
-    
 - 加快 Snapshot Reconstruction。
-    
 - 通过 Parquet 格式保存累计状态。
-    
 
 例如：
 
@@ -2427,19 +2337,12 @@ Read Snapshot:
 
 Delta 可以维护文件级统计信息。
 
-你笔记中的前 32 列需要特别注意：
-
 - `delta.dataSkippingNumIndexedCols` 是相关配置之一。
-    
 - 默认值通常是 32。
-    
 - 它影响哪些列会收集 Data Skipping Statistics。
-    
 - Nested Fields 也会影响列统计的范围。
-    
 
 对于很大的 Free Text Columns，如果它们排在前面，可能挤占统计列数，因此需要合理设计 Schema 和统计列配置。
-
 ### Log Retention vs Data File Retention
 
 这是非常重要的区别。
@@ -2461,12 +2364,6 @@ Delta 可以维护文件级统计信息。
 Time Travel 能否成功，取决于需要的 Transaction Log 和实际数据文件是否仍然可用。
 
 VACUUM 可能让旧版本数据即使还有部分 Log，也无法被完整读取。
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
-+1
 
 ## Module 6 — 面试问题
 
@@ -2502,48 +2399,29 @@ I would analyze file sizes, clustering keys, query patterns and the frequency of
 
 ETL Architecture / Production Pipelines
 
-你原笔记中这一部分叫 Declarative Pipeline / DLT。
-
 这里需要了解产品名称的变化：
 
 - Delta Live Tables（DLT）：旧名称。
-    
 - Lakeflow Spark Declarative Pipelines：Databricks 当前的产品体系。
-    
 - Apache Spark Declarative Pipelines（SDP）：开源的声明式 Pipeline 框架。
-    
 - Lakeflow Pipelines：Databricks 在 SDP 基础上提供的生产级能力。
-    
-
-这部分是目前 Databricks Data Engineer 非常值得掌握的知识。
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
-+1
-
 ## 7.1 Declarative vs Imperative
 
 首先理解两个概念。
-
 ### Imperative Programming
 
 你告诉 Spark：
-
 - 先执行什么。
-    
 - 后执行什么。
-    
 - 数据如何处理。
-    
 - 如何管理执行顺序。
-    
 
 例如：
 
-```
-df = spark.read.csv(path)df = df.filter("amount > 0")df.write.format("delta").saveAsTable(    "silver.orders")
+```python
+df = spark.read.csv(path)
+df = df.filter("amount > 0")
+df.write.format("delta").saveAsTable("silver.orders")
 ```
 
 你需要自己管理很多处理细节。
@@ -2553,29 +2431,29 @@ df = spark.read.csv(path)df = df.filter("amount > 0")df.write.format("delta").sa
 你主要声明：
 
 - 需要什么数据集。
-    
 - 数据集之间的依赖关系。
-    
 - 每个数据集的处理逻辑。
-    
 
 Pipeline Engine 自动管理：
 
 - Dependency Resolution
-    
 - Execution Order
-    
 - Incremental Processing
-    
 - Orchestration
-    
 - Retry
-    
 
 例如：
 
-```
-from pyspark import pipelines as dp@dp.tabledef bronze_orders():    return (        spark.readStream            .format("cloudFiles")            .option("cloudFiles.format", "json")            .load("/Volumes/main/bronze/raw/")    )
+```python
+from pyspark import pipelines as dp
+@dp.table
+def bronze_orders():    
+return (        
+	spark.readStream            
+	.format("cloudFiles")            
+	.option("cloudFiles.format", "json")     
+	.load("/Volumes/main/bronze/raw/")    
+)
 ```
 
 Pipeline 会识别 Dataset Dependencies，并自动管理执行顺序。
@@ -2585,8 +2463,6 @@ Pipeline 会识别 Dataset Dependencies，并自动管理执行顺序。
 这是最重要的知识点之一。
 
 ![What is Lakeflow Spark Declarative Pipelines - Azure Databricks | Microsoft Learn](https://images.openai.com/static-rsc-4/oX05n4h4BanXiCjJZ8lxE0uQT75f90LoVbUaV7EfFlcXu9NQ6-puclBnybPBvLK9N-GpRbYc9LdQ53xtZENJ2jE1Rnw75syfbS6KLEbkVWcLnQXQukF4Va0CjgV2R5UU8aNFRyGnRCYbhAf-yMkFqhFwKZgJNjMWnPx-cnVaWZk?purpose=inline)
-
-[learn.microsoft.com](https://learn.microsoft.com/zh-cn/azure/databricks/ldp/concepts/)
 
 |Type|用途|是否物理存储结果|
 |---|---|---|
@@ -2599,81 +2475,75 @@ Pipeline 会识别 Dataset Dependencies，并自动管理执行顺序。
 适合：
 
 - Auto Loader
-    
 - Kafka
-    
 - Event Hubs
-    
 - Append-only Sources
-    
 - Incremental Processing
-    
 
 例如：
 
-```
-from pyspark import pipelines as dp@dp.table(    name="bronze_orders")def bronze_orders():    return (        spark.readStream            .format("cloudFiles")            .option("cloudFiles.format", "json")            .load(PATH)    )
+```python
+from pyspark import pipelines as dp
+@dp.table(name="bronze_orders")
+def bronze_orders():    
+	return (        
+		spark.readStream            
+		.format("cloudFiles")            
+		.option("cloudFiles.format", "json")            
+		.load(PATH)    )
 ```
 
 Streaming Table 的特点：
 
 - 持续接收新数据。
-    
 - 使用 Checkpoint 跟踪处理进度。
-    
 - 适合 Incremental Processing。
-    
 - 可以作为 AUTO CDC 的目标表。
-    
-
 ### B. Materialized View
 
 适合：
-
 - Aggregations
-    
 - Complex Joins
-    
 - BI Queries
-    
 - Gold Layer
-    
 - Precomputed Results
-    
 
 例如：
 
-```
-@dp.materialized_view(    name="gold_daily_revenue")def gold_daily_revenue():    return (        spark.read.table("silver.orders")            .groupBy("order_date")            .agg(                F.sum("amount").alias("revenue")            )    )
+```python
+@dp.materialized_view(name="gold_daily_revenue")
+def gold_daily_revenue():    
+return (        
+	spark.read.table("silver.orders")            
+	.groupBy("order_date")            
+	.agg(F.sum("amount")
+	.alias("revenue")            
+	)    
+)
 ```
 
 特点：
 
 - 结果被物理存储。
-    
 - Pipeline 自动维护结果。
-    
 - 可以增量刷新。
-    
 - 如果查询或数据源不支持增量刷新，也可能进行完整重新计算。
-    
 
 ### C. Temporary View
 
 用于中间转换：
 
-```
-@dp.temporary_viewdef valid_orders():    return (        spark.read.table("bronze.orders")            .filter("amount > 0")    )
+```python
+@dp.temporary_view
+def valid_orders():    
+return ( spark.read.table("bronze.orders").filter("amount > 0"))
 ```
 
 特点：
 
 - 不单独物理存储结果。
-    
 - 仅在 Pipeline 中使用。
-    
 - 可以减少不必要的中间数据集。
-    
 
 ### 三者如何选择？
 
@@ -2688,18 +2558,11 @@ Streaming Table 的特点：
 
 注意：Materialized View 不是普通 View，也不是 Streaming Table。它会保存预计算结果，并由 Pipeline 管理刷新。
 
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on AWS
-
-+1
-
 ## 7.3 Flows
 
 Flow 是数据从 Source 到 Target 的处理路径。
 
 常见类型：
-
 ### Append Flow
 
 用于向 Streaming Table 追加数据。
@@ -2717,8 +2580,14 @@ Streaming Table
 
 如果多个 Source 需要写入同一个 Streaming Table，可以使用：
 
-```
-dp.create_streaming_table(    name="bronze_events")dp.append_flow(    target="bronze_events",    name="events_from_source_a",    flow_func=read_source_a)dp.append_flow(    target="bronze_events",    name="events_from_source_b",    flow_func=read_source_b)
+```python
+dp.create_streaming_table(name="bronze_events")
+dp.append_flow(    
+	target="bronze_events",    
+	name="events_from_source_a",    
+	flow_func=read_source_a
+)
+
 ```
 
 ### AUTO CDC Flow
@@ -2737,8 +2606,18 @@ Silver Streaming Table
 
 示例：
 
-```
-dp.create_streaming_table(    name="silver_orders")dp.create_auto_cdc_flow(    target="silver_orders",    source="bronze_orders",    keys=["order_id"],    sequence_by="ts_ms",    apply_as_delete="op = 'd'",    except_column_list=["op", "ts_ms"],    stored_as_scd_type=2)
+```python
+dp.create_streaming_table(name="silver_orders")
+
+dp.create_auto_cdc_flow( 
+	target="silver_orders",    
+	source="bronze_orders",    
+	keys=["order_id"],    
+	sequence_by="ts_ms",    
+	apply_as_delete="op = 'd'",    
+	except_column_list=["op", "ts_ms"],    
+	stored_as_scd_type=2
+)
 ```
 
 `sequence_by` 非常重要，它决定同一个 Key 的变化事件如何排序。
@@ -2766,10 +2645,11 @@ Streaming Table
 Kafka / Event Hubs / External Destination
 ```
 
-你原笔记中的：
 
-```
-dp.create_sink()dp.append_flow()
+```python
+dp.create_sink()
+
+dp.append_flow()
 ```
 
 可以理解为定义 Sink 和将 Flow 输出到 Sink 的过程。具体 API 和参数需要根据当前 Lakeflow / SDP 版本使用对应的接口。
@@ -2780,16 +2660,28 @@ AUTO CDC 的价值是减少手写 MERGE 代码。
 
 SCD Type 1：
 
-```
-dp.create_auto_cdc_flow(    target="silver_orders",    source="bronze_orders",    keys=["order_id"],    sequence_by="ts_ms",    stored_as_scd_type=1)
+```python
+dp.create_auto_cdc_flow(
+	target="silver_orders",    
+	source="bronze_orders",    
+	keys=["order_id"],    
+	sequence_by="ts_ms",    
+	stored_as_scd_type=1
+)
 ```
 
 只保存最新状态。
 
 SCD Type 2：
 
-```
-dp.create_auto_cdc_flow(    target="silver_orders",    source="bronze_orders",    keys=["order_id"],    sequence_by="ts_ms",    stored_as_scd_type=2)
+```python
+dp.create_auto_cdc_flow(    
+	target="silver_orders",    
+	source="bronze_orders",    
+	keys=["order_id"],    
+	sequence_by="ts_ms",    
+	stored_as_scd_type=2
+)
 ```
 
 保留历史版本。
@@ -2797,23 +2689,11 @@ dp.create_auto_cdc_flow(    target="silver_orders",    source="bronze_orders",  
 需要额外注意：
 
 - Source CDC Events 必须有可靠的 Ordering。
-    
 - Key 必须能唯一识别业务实体。
-    
 - Delete Event 必须正确映射。
-    
 - 不要忽略同一 Key 的多个事件。
-    
 
 ## 7.5 Development Mode vs Production Mode
-
-你原笔记中：
-
-> Development Mode: 复用 Cluster Production Mode: 每次使用新的 Job Cluster
-
-这是一个过度简化的记忆方式。
-
-更准确地说：
 
 |Mode|主要目标|
 |---|---|
@@ -2823,22 +2703,15 @@ dp.create_auto_cdc_flow(    target="silver_orders",    source="bronze_orders",  
 Development Mode 通常：
 
 - 使用更宽松的调度策略。
-    
 - 方便开发人员调试。
-    
 - 可以减少不必要的 Cluster 启停。
-    
 
 Production Mode 通常：
 
 - 使用更严格的执行和重试策略。
-    
 - 更重视资源隔离。
-    
 - 可以配置 Production Compute。
-    
 - 更适合正式调度运行。
-    
 
 但不能认为 Production Mode 在所有配置下都一定每次创建新的 Job Cluster。实际 Compute 生命周期还取决于 Pipeline Compute Mode 和相关设置。
 
@@ -2848,14 +2721,20 @@ Pipeline Expectations 是数据质量监控的重要功能。
 
 例如：
 
-```
-@dp.table@dp.expect(    "valid_order_id",    "order_id IS NOT NULL")@dp.expect_or_drop(    "valid_amount",    "amount > 0")def silver_orders():    return spark.readStream.table(        "bronze.orders"    )
+```python
+@dp.table
+@dp.expect("valid_order_id","order_id IS NOT NULL")
+@dp.expect_or_drop( "valid_amount","amount > 0")
+def silver_orders():    
+return spark.readStream.table("bronze.orders")
 ```
 
 如果需要隔离坏数据：
 
-```
-@dp.tabledef orders_quarantine():    return (        spark.readStream.table("bronze.orders")            .filter(                "order_id IS NULL OR amount <= 0"            )    )
+```python
+@dp.table
+def orders_quarantine():    
+return ( spark.readStream.table("bronze.orders").filter(                "order_id IS NULL OR amount <= 0") )
 ```
 
 生产中建议让 Valid 和 Quarantine 数据来自一致的 Source Snapshot / Processing Flow，避免两条独立处理路径产生重复或不一致。
@@ -2867,25 +2746,18 @@ Pipeline Event Log 是观察 Pipeline 执行情况的重要数据源。
 它可以记录：
 
 - Pipeline Updates
-    
 - Flow Progress
-    
 - Data Quality Expectations
-    
 - Errors
-    
 - Execution Information
-    
 
 例如：
 
-```
+```SQL
 SELECT *
 FROM event_log('your_pipeline_id')
 WHERE event_type = 'flow_progress';
 ```
-
-你原笔记中的逻辑：
 
 ```
 Pipeline Event Log
@@ -2907,7 +2779,7 @@ DQ Monitoring Dashboard
 
 例如：
 
-```
+```SQL
 SELECT
     origin.flow_name,
     timestamp,
@@ -2930,11 +2802,8 @@ LATERAL VIEW EXPLODE(
 这里：
 
 - `EXPLODE`：将 Array 转换为多行。
-    
 - `LATERAL VIEW`：让每条原始记录展开自己的 Array。
-    
 - `CROSS JOIN LATERAL EXPLODE`：在支持的 SQL 语法中实现相同的逐行展开效果。
-    
 
 ### Event Hooks
 
@@ -2942,20 +2811,21 @@ Event Hook 可以监听 Pipeline Events。
 
 例如：
 
-```
-@dp.on_event_hook(    max_allowable_consecutive_failure=3)def event_handler(event: dict):    # Inspect event type    # Send notification    # Trigger custom handling    pass
+```python
+@dp.on_event_hook(max_allowable_consecutive_failure=3)
+def event_handler(event: dict):    
+# Inspect event type    
+# Send notification    
+# Trigger custom handling    
+	pass
 ```
 
 适用场景：
 
 - 失败告警。
-    
 - 自定义通知。
-    
 - Pipeline Monitoring。
-    
 - 外部系统集成。
-    
 
 ## Module 7 — 面试问题
 
@@ -3025,21 +2895,13 @@ Daily ETL Job
 常见 Task：
 
 - Notebook Task
-    
 - Python Script Task
-    
 - SQL Task
-    
 - Pipeline Task
-    
 - dbt Task
-    
 - Spark Submit Task
-    
 
 ### Job Trigger
-
-你原笔记记录了四种：
 
 |Trigger|说明|场景|
 |---|---|---|
@@ -3101,17 +2963,11 @@ Task B 只有在 Task A 成功后才执行。
 生产环境需要配置：
 
 - Retry Policy
-    
 - Timeout
-    
 - Maximum Concurrent Runs
-    
 - Notifications
-    
 - Task Dependencies
-    
 - Failure Handling
-    
 
 例如：
 
@@ -3161,7 +3017,7 @@ Pipeline Monitoring
 
 可以检查：
 
-```
+```SQL
 SELECT
     MAX(ingest_timestamp) AS latest_ingestion
 FROM prod.gold.daily_sales;
@@ -3173,7 +3029,7 @@ FROM prod.gold.daily_sales;
 
 例如：
 
-```
+```SQL
 SELECT
     COUNT(*) AS total_records,
     COUNT_IF(order_id IS NULL) AS null_ids,
@@ -3184,23 +3040,14 @@ FROM prod.silver.orders;
 可以监控：
 
 - Null Rate
-    
 - Duplicate Rate
-    
 - Invalid Values
-    
 - Referential Integrity
-    
 - Record Count Changes
-    
 
 ## 8.3 Referential Integrity
 
-你原笔记中提到：
-
 > not exists or anti joins
-
-这是正确的思路。
 
 假设：
 
@@ -3218,7 +3065,7 @@ customers
 
 使用 LEFT ANTI JOIN：
 
-```
+```SQL
 SELECT o.*
 FROM orders o
 LEFT ANTI JOIN customers c
@@ -3229,7 +3076,7 @@ ON o.customer_id = c.customer_id;
 
 也可以：
 
-```
+```SQL
 SELECT *
 FROM orders o
 WHERE NOT EXISTS (

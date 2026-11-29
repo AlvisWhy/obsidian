@@ -1947,6 +1947,10 @@ CLUSTER BY AUTO;
 
 Q1. What is the difference between partition pruning and predicate pushdown?
 
+- Predicate pushdown reduces the number of rows read by pushing filter conditions closer to the data source.
+    
+- Projection pushdown reduces the number of columns read by selecting only the required columns.
+
 Q2. What is Dynamic Partition Pruning?
 
 Q3. What is the difference between bucketing and partitioning?

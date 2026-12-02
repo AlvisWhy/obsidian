@@ -1421,8 +1421,6 @@ spark.memory.storageFraction
 
 - `spark.memory.fraction` 通常为 0.6。决定统一内存区域占 Executor 可用 JVM Heap 的比例。
 
-
-
 - `spark.memory.storageFraction` 通常为 0.5。决定统一内存区域中 Storage Memory 的保护比例
 
 **较高好处：**

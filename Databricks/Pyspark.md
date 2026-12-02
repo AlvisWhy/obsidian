@@ -36,15 +36,10 @@ Spark Application
 注意：
 
 - Driver 并不是 Cluster Manager 创建的。
-    
 - 在 YARN Cluster Mode 下，ApplicationMaster 会负责协调 Application 的资源申请和运行。
-    
 - 在 Spark Standalone 模式下，Driver 和 Worker 的启动方式不同。
-    
 - Executor 是运行在 Worker Node 上的进程。
-    
 - 每个 Executor 可以有多个 CPU cores，同时运行多个 Tasks。
-    
 
 ## 1.2 Transformation vs Action
 
@@ -56,8 +51,10 @@ Transformation：
 
 例如：
 
-```
-df_filter = df.filter(col("age") > 18)df_select = df_filter.select("name", "age")df_group = df_select.groupBy("age").count()
+```python
+df_filter = df.filter(col("age") > 18)
+df_select = df_filter.select("name", "age")
+df_group = df_select.groupBy("age").count()
 ```
 
 这些操作只是构建 Logical Plan。
@@ -66,32 +63,11 @@ Action：
 
 触发实际执行。
 
-```
-df.show()df.count()df.collect()df.write.format("parquet").save("/path")
-```
-
-执行流程：
-
-```
-Transformations
-      |
-      v
-Logical Plan
-      |
-      v
-Catalyst Optimizer
-      |
-      v
-Physical Plan
-      |
-      v
-DAG Scheduler
-      |
-      v
-Task Scheduler
-      |
-      v
-Executors
+```python
+df.show()
+df.count()
+df.collect()
+df.write.format("parquet").save("/path")
 ```
 
 ## 1.3 Narrow vs Wide Transformation
@@ -103,36 +79,22 @@ Narrow Transformation
 一个子 Partition 的数据只依赖于一个父 Partition，通常不需要 Shuffle。
 
 例如：
-
 - `select()`
-    
 - `filter()`
-    
 - `withColumn()`
-    
 - `map()`
-    
 
 Wide Transformation
-
 一个子 Partition 可能依赖多个父 Partition，需要 Shuffle。
 
 例如：
-
 - `groupBy()`
-    
 - `distinct()`
-    
 - `dropDuplicates()`
-    
 - `join()`（不一定，Broadcast Join 可以避免 Shuffle）
-    
 - `orderBy()`
-    
 
 ![Transformations and Actions in Spark Explained](https://images.openai.com/static-rsc-4/BuCqJCOOKpMD7oYSuAltJZ-NFsCVVgBtnq1cwi4uh5o-Yv54ryaonK8LprROsGF1Ls4VvT5BSqe8M-4PncGJyvjdDTD2_XFsdlO66rGLB06-s0hl5MpoFrl6V9sNsHtk2_XyjofzPYHGvyREn1YV4ea9XY0n1EXDIhBMbrVXNeM?purpose=inline)
-
-[sparkplayground.com](https://www.sparkplayground.com/tutorials/spark-theory/transformations-actions)
 
 ## 1.4 Interview Questions
 
@@ -141,59 +103,48 @@ Q1. What is lazy evaluation in Spark?
 回答要点：
 
 - Transformations do not execute immediately.
-    
 - Spark builds a logical execution plan.
-    
 - Execution starts when an action is triggered.
-    
 - It allows Spark to optimize the entire execution plan.
-    
 
 Q2. What is the difference between narrow and wide transformations?
 
 回答要点：
 
 - Narrow transformations do not require data redistribution across partitions.
-    
 - Wide transformations typically require shuffle.
-    
 - Shuffle involves network transfer, disk I/O and serialization overhead.
-    
 
 Q3. What happens when you call `df.groupBy("customer_id").count()`?
 
 回答要点：
 
 1. Spark builds a logical aggregation plan.
-    
 2. Catalyst optimizes the plan.
-    
 3. Spark performs partial aggregation where possible.
-    
 4. Data is shuffled by `customer_id`.
-    
 5. Final aggregation is performed.
-    
 6. Results are returned or written when an action executes.
-    
 
 Q4. What is the difference between a Job, Stage and Task?
 
 - Job: triggered by an Action.
-    
 - Stage: a group of tasks separated by shuffle boundaries.
-    
 - Task: the smallest unit of execution, processing one partition.
-    
 
 # Module 2. Reading Data Sources
 
 PySpark 支持多种数据源，常见的有 CSV、JSON、Parquet、JDBC、Delta Lake。
-
 ## 2.1 Read CSV
 
-```
-df = (    spark.read    .format("csv")    .option("header", True)    .option("inferSchema", True)    .load("/data/orders.csv"))df.printSchema()df.show()
+```python
+df = ( spark.read    
+	.format("csv")    
+	.option("header", True)    
+	.option("inferSchema", True)
+	.load("/data/orders.csv"))
+
+df.printSchema()df.show()
 ```
 
 重要参数：
@@ -209,29 +160,25 @@ df = (    spark.read    .format("csv")    .option("header", True)    .option("in
 |quote|引号字符|
 
 注意：
-
-- 正确写法是 `inferSchema`，不是 `inferShcema`。
-    
 - `df.schema` 返回 Schema 对象。
-    
 - `df.printSchema()` 用于打印 Schema。
-    
 - `inferSchema=True` 通常需要额外扫描数据来推断类型，因此生产环境更推荐显式定义 Schema。
-    
 
 ## 2.2 Read JSON
 
 JSON 可以是普通 JSON Lines，也可以是多行 JSON。
-
 JSON Lines（每行一条 JSON）
-
 ```
 {"id": 1, "name": "Alice"}
 {"id": 2, "name": "Bob"}
 ```
 
-```
-df_json = (    spark.read    .format("json")    .option("multiLine", False)    .load("/data/orders.json"))
+```python
+df_json = (    
+	spark.read    
+	.format("json")    
+	.option("multiLine", False)    
+	.load("/data/orders.json"))
 ```
 
 Multi-line JSON
@@ -249,88 +196,132 @@ Multi-line JSON
 ]
 ```
 
-```
-df_json = (    spark.read    .format("json")    .option("multiLine", True)    .load("/data/orders.json"))
+```python
+df_json = (    
+	spark.read    
+		.format("json")    
+		.option("multiLine", True)    
+		.load("/data/orders.json")
+	)
 ```
 
 ### Nested JSON Schema
 
 对于嵌套 JSON，可以使用 `StructType` 定义 Schema。
 
-```
-from pyspark.sql.types import (    StructType,    StructField,    StringType,    IntegerType)name_schema = StructType([    StructField("givenName", StringType(), True),    StructField("familyName", StringType(), True)])my_schema = StructType([    StructField("id", IntegerType(), True),    StructField("name", name_schema, True)])df_json = (    spark.read    .schema(my_schema)    .json("/data/orders.json"))
+```python
+from pyspark.sql.types import (StructType,StructField, StringType,IntegerType)
+
+name_schema = StructType([
+StructField("givenName", StringType(), True),
+StructField("familyName", StringType(), True)])
+
+my_schema = StructType([ 
+	StructField("id", IntegerType(),True),    
+	StructField("name", name_schema, True)])
+
+df_json = (spark.read 
+	.schema(my_schema)    
+	.json("/data/orders.json"))
 ```
 
 读取嵌套字段：
 
-```
+```python
 df.select("name.givenName")
 ```
 
 ## 2.3 Read Parquet
 
-```
-df_parquet = (    spark.read    .format("parquet")    .load("/data/orders.parquet"))
+```python
+df_parquet = (    
+	spark.read    
+	.format("parquet")    
+	.load("/data/orders.parquet")
+)
 ```
 
 Parquet 特点：
-
 - Columnar Storage（列式存储）。
-    
 - Schema 通常存储在 Parquet 文件 Metadata 中。
-    
 - 支持 Compression。
-    
 - 支持 Column Pruning。
-    
 - 支持 Predicate Pushdown。
-    
 
 例如：
 
-```
-df = (    spark.read    .parquet("/data/orders.parquet")    .select("customer_id", "amount")    .filter(col("amount") > 100))
+```python
+df = (    
+	spark.read    
+		.parquet("/data/orders.parquet")    
+		.select("customer_id", "amount")    
+		.filter(col("amount") > 100)
+	)
 ```
 
 Spark 可以只读取需要的列，并尽可能在读取阶段过滤数据。
 
 ## 2.4 Read JDBC
 
-```
-my_connection = {    "user": "username",    "password": "password",    "driver": "com.mysql.cj.jdbc.Driver"}df = spark.read.jdbc(    url=my_url,    table="orders",    properties=my_connection)
+```python
+my_connection = {
+	"user": "username",
+	"password": "password", 
+	"driver": "com.mysql.cj.jdbc.Driver"}
+df = spark.read.jdbc(url=my_url, table="orders", properties=my_connection)
 ```
 
 也可以：
 
-```
-df = (    spark.read    .format("jdbc")    .option("url", my_url)    .option("dbtable", "orders")    .option("user", "username")    .option("password", "password")    .option("driver", "com.mysql.cj.jdbc.Driver")    .load())
+```python
+df = (   
+	 spark.read    
+	 .format("jdbc")    
+	 .option("url", my_url)    
+	 .option("dbtable", "orders")    
+	 .option("user", "username")    
+	 .option("password", "password")    
+	 .option("driver", "com.mysql.cj.jdbc.Driver")    
+	 .load())
 ```
 
 ### JDBC Parallel Read
 
 如果数据库表很大，可以通过 Partition 参数并行读取。
 
-```
-df = (    spark.read    .format("jdbc")    .option("url", my_url)    .option("dbtable", "orders")    .option("user", "username")    .option("password", "password")    .option("partitionColumn", "order_id")    .option("lowerBound", 1)    .option("upperBound", 1000000)    .option("numPartitions", 8)    .load())
+```python
+df = (    
+	spark.read    
+		.format("jdbc")    
+		.option("url", my_url)    
+		.option("dbtable", "orders")    
+		.option("user", "username")    
+		.option("password", "password")    
+		.option("partitionColumn", "order_id")    
+		.option("lowerBound", 1)    
+		.option("upperBound", 1000000)    
+		.option("numPartitions", 8)    
+	.load())
 ```
 
 注意：
 
 - `partitionColumn` 必须是数值、日期或时间戳类型。
-    
 - `lowerBound` 和 `upperBound` 用于计算分区步长，不是过滤条件。
-    
 - `numPartitions` 控制并行 JDBC 连接数量。
-    
 - 过多并发可能给数据库带来压力。
-    
 
 ## 2.5 Read Error Handling
 
 读取 CSV 和 JSON 时，可以指定错误记录处理模式。
 
-```
-df = (    spark.read    .format("json")    .option("mode", "PERMISSIVE")    .load("/data/orders.json"))
+```python
+df = (
+	spark.read
+		.format("json")
+		.option("mode", "PERMISSIVE")    
+		.load("/data/orders.json")
+	)
 ```
 
 三种模式：
@@ -343,7 +334,7 @@ df = (    spark.read    .format("json")    .option("mode", "PERMISSIVE")    .loa
 
 如果想保留错误记录，可以使用：
 
-```
+```python
 .option("columnNameOfCorruptRecord", "_corrupt_record")
 ```
 
@@ -355,16 +346,36 @@ df = (    spark.read    .format("json")    .option("mode", "PERMISSIVE")    .loa
 
 ### StructType
 
-```
-from pyspark.sql.types import *my_schema = StructType([    StructField("order_id", IntegerType(), True),    StructField("customer_id", StringType(), True),    StructField("amount", DoubleType(), True)])df = (    spark.read    .format("csv")    .option("header", True)    .schema(my_schema)    .load("/data/orders.csv"))
+```python
+from pyspark.sql.types import *
+
+my_schema = StructType([ 
+StructField("order_id", IntegerType(), True),    
+StructField("customer_id", StringType(), True),    
+StructField("amount", DoubleType(), True)])
+
+df = ( spark.read    
+		.format("csv")    
+		.option("header", True)    
+		.schema(my_schema)    
+		.load("/data/orders.csv"))
 ```
 
 ### DDL Schema
 
 也可以直接使用 SQL DDL 格式：
 
-```
-my_ddl_schema = """    order_id INT,    customer_id STRING,    amount DOUBLE"""df = (    spark.read    .format("csv")    .option("header", True)    .schema(my_ddl_schema)    .load("/data/orders.csv"))
+```python
+my_ddl_schema = """ order_id INT,    
+					customer_id STRING,    
+					amount DOUBLE
+				"""
+df = (    
+	spark.read    
+		.format("csv")    
+		.option("header", True)    
+		.schema(my_ddl_schema)    
+		.load("/data/orders.csv"))
 ```
 
 ## 2.7 Interview Questions
@@ -372,69 +383,55 @@ my_ddl_schema = """    order_id INT,    customer_id STRING,    amount DOUBLE"""d
 Q1. What is the difference between CSV and Parquet?
 
 - CSV is row-oriented text format.
-    
 - Parquet is columnar binary format.
-    
 - Parquet supports compression and predicate pushdown.
-    
 - Parquet is generally more efficient for analytical workloads.
-    
 
 Q2. Why would you define an explicit schema instead of using inferSchema?
 
 - Avoid schema inference overhead.
-    
 - Ensure consistent data types.
-    
 - Prevent unexpected schema changes.
-    
 - Improve production pipeline reliability.
-    
 
 Q3. How do you read a large relational database table efficiently using Spark?
 
 - Use JDBC partitioning.
-    
 - Select only required columns.
-    
 - Push down filters where possible.
-    
 - Control the number of parallel JDBC connections.
-    
 - Avoid overloading the source database.
-    
 
 Q4. What is the difference between PERMISSIVE, DROPMALFORMED and FAILFAST?
-
 解释三种模式的容错策略，以及什么时候需要保留坏数据用于后续 Data Quality 分析。
 
 # Module 3. File Reading Options & Data Discovery
-
-这部分是你笔记中比较容易遗漏的生产环境读取配置。
 
 ## 3.1 IgnoreCorruptFiles
 
 当读取多个文件时，如果部分文件损坏，可以选择忽略。
 
-```
-df = (    spark.read    .option("ignoreCorruptFiles", "true")    .parquet("/data/orders/"))
+```python
+df = (    
+	spark.read    
+		.option("ignoreCorruptFiles", "true")    
+		.parquet("/data/orders/"))
 ```
 
 作用：
-
 - 忽略无法读取的损坏文件。
-    
 - 继续读取其他正常文件。
-    
 - 不代表自动修复损坏文件。
-    
 
 ## 3.2 IgnoreMissingFiles
 
 如果读取过程中部分文件不存在，可以忽略这些文件。
 
-```
-df = (    spark.read    .option("ignoreMissingFiles", "true")    .parquet("/data/orders/"))
+```python
+df = (    
+	spark.read    
+		.option("ignoreMissingFiles", "true")    
+		.parquet("/data/orders/"))
 ```
 
 例如：Spark 已经开始读取某个目录，但某个文件在读取过程中被其他任务删除。
@@ -443,8 +440,13 @@ df = (    spark.read    .option("ignoreMissingFiles", "true")    .parquet("/data
 
 递归读取目录下的所有文件，包括子目录。
 
-```
-df = (    spark.read    .format("parquet")    .option("recursiveFileLookup", "true")    .load("/data/orders/"))
+```python
+df = (    
+	spark.read    
+		.format("parquet")    
+		.option("recursiveFileLookup", "true")    
+		.load("/data/orders/")
+	)
 ```
 
 注意：启用 `recursiveFileLookup` 后，Spark 默认不会根据目录结构推断 Partition Columns。
@@ -453,41 +455,48 @@ df = (    spark.read    .format("parquet")    .option("recursiveFileLookup", "tr
 
 通过文件名或路径模式过滤需要读取的文件。
 
+```python
+df = (    
+	spark.read    
+		.format("parquet")    
+		.option("pathGlobFilter", "*.parquet")    
+		.load("/data/orders/"))
 ```
-df = (    spark.read    .format("parquet")    .option("pathGlobFilter", "*.parquet")    .load("/data/orders/"))
-```
-
-`pathGlobFilter` 是正确的参数名称，不是 `pathGlobalFilter`。
 
 ## 3.5 Modification Time Filters
 
 可以根据文件修改时间过滤文件：
 
-```
-df = (    spark.read    .format("parquet")    .option("modifiedBefore", "2026-01-01T00:00:00")    .option("modifiedAfter", "2025-01-01T00:00:00")    .load("/data/orders/"))
+```python
+df = (    
+	spark.read    
+		.format("parquet")    
+		.option("modifiedBefore", "2026-01-01T00:00:00")
+		.option("modifiedAfter", "2025-01-01T00:00:00")  
+		.load("/data/orders/"))
 ```
 
 - `modifiedBefore`：只读取指定时间之前修改的文件。
-    
 - `modifiedAfter`：只读取指定时间之后修改的文件。
-    
 
 注意：这些是文件级过滤，不是数据记录中的时间字段过滤。
-
 ## 3.6 Read Delta Table from Storage Location
 
 在 Databricks 中，可以通过 Unity Catalog 查询表的物理存储位置。
 
-```
-location = (    spark.sql("DESCRIBE DETAIL events")    .select("location")    .first()["location"])df = spark.read.format("delta").load(location)
+```python
+location = (    
+	spark.sql("DESCRIBE DETAIL events")    
+		.select("location")    
+		.first()["location"]
+	)
+
+df = spark.read.format("delta").load(location)
 ```
 
 这里需要区分：
-
 - Unity Catalog Table：通过 Catalog、Schema、Table 名称访问。
-    
 - Delta Path：直接通过 Storage Location 访问 Delta 数据。
-    
 
 生产环境优先使用 Unity Catalog 管理的表名，因为直接访问路径可能绕过部分 Catalog 权限管理和治理机制。
 
@@ -498,25 +507,18 @@ location = (    spark.sql("DESCRIBE DETAIL events")    .select("location")    .f
 Q1. What is the difference between ignoreCorruptFiles and ignoreMissingFiles?
 
 - `ignoreCorruptFiles` ignores files that cannot be read because they are corrupted.
-    
 - `ignoreMissingFiles` ignores files that disappear during processing.
-    
 
 Q2. What happens when you enable recursiveFileLookup?
 
 - Spark recursively reads files from nested directories.
-    
 - Partition discovery based on directory structure is disabled.
-    
 
 Q3. What is the difference between reading a Delta table by its table name and by its storage path?
 
 - Table name access goes through the Catalog.
-    
 - Path access directly locates the Delta table.
-    
-- Catalog access provides centralized governance and permissions.
-    
+- Catalog access provides centralized governance and permissions. 
 
 # Module 4. Basic DataFrame Transformations
 
@@ -526,14 +528,16 @@ Q3. What is the difference between reading a Delta table by its table name and b
 
 提取指定列：
 
-```
-from pyspark.sql.functions import *df_select = df.select("id", "customer_id")df_select = df.select(    col("id"),    col("customer_id"))
+```python
+from pyspark.sql.functions import *
+df_select = df.select("id", "customer_id")
+df_select = df.select( col("id"), col("customer_id"))
 ```
 
 Alias：修改查询结果中的列名。
 
-```
-df_alias = df.select(    col("id").alias("customer_id"),    col("city"))
+```python
+df_alias = df.select( col("id").alias("customer_id"), col("city"))
 ```
 
 注意：`select().alias()` 不会修改原始 DataFrame。
@@ -542,19 +546,19 @@ df_alias = df.select(    col("id").alias("customer_id"),    col("city"))
 
 筛选数据：
 
-```
+```python
 df_filter = df.filter(col("city") == "SGNS")
 ```
 
 多个条件：
 
-```
-df_filter = df.filter(    (col("city") == "SGNS") |    (col("city") == "AGAE"))
+```python
+df_filter = df.filter((col("city") == "SGNS")| (col("city") == "AGAE"))
 ```
 
 也可以使用 `where()`：
 
-```
+```python
 df_filter = df.where(col("age") > 18)
 ```
 
@@ -562,26 +566,28 @@ df_filter = df.where(col("age") > 18)
 
 ### Isin
 
-```
-df_filter = df.filter(    col("city").isin(["C1", "C2"]))
+```python
+df_filter = df.filter( col("city").isin(["C1", "C2"]))
 ```
 
 排除指定值：
 
-```
-df_filter = df.filter(    ~col("city").isin(["C1", "C2"]))
+```python
+df_filter = df.filter( ~col("city").isin(["C1", "C2"]))
 ```
 
 ## 4.3 Rename Columns
 
-```
-df_rename = df.withColumnRenamed(    "id",    "customer_id")
+```python
+df_rename = df.withColumnRenamed("id", "customer_id")
 ```
 
 如果需要修改多个列，可以连续使用：
 
-```
-df_rename = (    df    .withColumnRenamed("id", "customer_id")    .withColumnRenamed("name", "customer_name"))
+```python
+df_rename = (    
+	df.withColumnRenamed("id", "customer_id")    
+		.withColumnRenamed("name", "customer_name"))
 ```
 
 注意：PySpark DataFrame 是不可变的（Immutable）。
@@ -593,42 +599,41 @@ df_rename = (    df    .withColumnRenamed("id", "customer_id")    .withColumnRen
 `withColumn()` 用于：
 
 1. 创建新列。
-    
 2. 修改已有列。
-    
 3. 对已有列进行转换。
-    
 
 创建新列：
 
-```
-df_mod = df.withColumn(    "flag",    lit(0))
+```python
+df_mod = df.withColumn("flag", lit(0))
 ```
 
 字符串替换：
 
-```
-df_mod = df.withColumn(    "shipping_address",    regexp_replace(        col("shipping_address"),        ",.*",        ""    ))
+```python
+df_mod = df.withColumn( "shipping_address", regexp_replace(col("shipping_address"), ",.*", "" ))
 ```
 
 计算金额：
 
-```
-df_mod = (    df    .withColumn(        "total",        col("price") * col("quantity")    )    .withColumn(        "total",        round(col("total"), 2)    ))
+```python
+df_mod = (df.withColumn("total", col("price") * col("quantity"))    
+			.withColumn("total", round(col("total"), 2)    
+		))
 ```
 
 ## 4.5 Type Casting
 
 转换数据类型：
 
-```
-df_cast = df.withColumn(    "order_id",    col("order_id").cast(StringType()))
+```python
+df_cast = df.withColumn( "order_id", col("order_id").cast(StringType()))
 ```
 
 也可以：
 
-```
-df_cast = df.withColumn(    "order_id",    col("order_id").cast("STRING"))
+```python
+df_cast = df.withColumn("order_id", col("order_id").cast("STRING"))
 ```
 
 常见类型：
@@ -650,20 +655,20 @@ df_cast = df.withColumn(    "order_id",    col("order_id").cast("STRING"))
 
 单列排序：
 
-```
-df_sort = df.sort(    col("order_id").desc())
+```python
+df_sort = df.sort(col("order_id").desc())
 ```
 
 多列排序：
 
-```
-df_sort = df.sort(    ["order_id", "quantity"],    ascending=[False, True])
+```python
+df_sort = df.sort(["order_id", "quantity"],ascending=[False, True])
 ```
 
 也可以：
 
-```
-df_sort = df.orderBy(    col("order_id").desc(),    col("quantity").asc())
+```python
+df_sort = df.orderBy(col("order_id").desc(), col("quantity").asc())
 ```
 
 注意：全局排序通常需要 Shuffle，是开销较大的操作。
@@ -672,13 +677,13 @@ df_sort = df.orderBy(    col("order_id").desc(),    col("quantity").asc())
 
 删除列：
 
-```
+```python
 df_drop = df.drop("address")
 ```
 
 删除多列：
 
-```
+```python
 df_drop = df.drop("address", "phone")
 ```
 
@@ -687,11 +692,8 @@ df_drop = df.drop("address", "phone")
 Q1. What is the difference between select() and withColumn()?
 
 - `select()` selects and projects columns.
-    
 - `withColumn()` adds a new column or replaces an existing column.
-    
 - Both return a new DataFrame.
-    
 
 Q2. Is a PySpark DataFrame mutable?
 
@@ -710,12 +712,11 @@ A long chain of column additions can create a large logical plan. Catalyst can o
 ## 5.1 Distinct vs DropDuplicates
 
 两者都可以去重，但使用方式略有不同。
-
 ### Distinct
 
 对所有列进行去重：
 
-```
+```python
 df_distinct = df.distinct()
 ```
 
@@ -723,7 +724,7 @@ df_distinct = df.distinct()
 
 不指定列：
 
-```
+```python
 df_dedup = df.dropDuplicates()
 ```
 
@@ -731,38 +732,39 @@ df_dedup = df.dropDuplicates()
 
 指定列：
 
-```
-df_dedup = df.dropDuplicates(    ["customer_id"])
+```python
+df_dedup = df.dropDuplicates(["customer_id"])
 ```
 
 这里有一个非常重要的面试知识点：
 
 如果同一个 customer_id 对应多条记录，Spark 不保证保留哪一条记录。
-
 如果你需要保留最新记录，应该使用 Window Function，而不是直接 `dropDuplicates()`。
 
 例如：
 
-```
-window_spec = (    Window    .partitionBy("customer_id")    .orderBy(col("updated_at").desc()))df_dedup = (    df    .withColumn(        "rn",        row_number().over(window_spec)    )    .filter(col("rn") == 1)    .drop("rn"))
+```python
+window_spec = (Window.partitionBy("customer_id")    .orderBy(col("updated_at").desc()))
+df_dedup = ( df
+			.withColumn( "rn",row_number().over(window_spec))    
+			.filter(col("rn") == 1)
+			.drop("rn"))
 ```
 
 ## 5.2 Streaming Deduplication with Watermark
 
 在 Structured Streaming 中，可以使用 Watermark 限制状态存储。
 
-```
-df_dedup = (    streaming_df    .withWatermark("order_timestamp", "30 seconds")    .dropDuplicates(["customer_id", "order_id"]))
+```python
+df_dedup = (    streaming_df.withWatermark("order_timestamp", "30 seconds")
+							.dropDuplicates(["customer_id", "order_id"]))
 ```
 
 Watermark 的作用：
 
 - 跟踪事件时间进度。
-    
 - 清理超过允许延迟范围的旧状态。
-    
 - 避免 Streaming Deduplication 的 State Store 无限增长。
-    
 
 注意：Watermark 不是简单的保留最近 30 秒的数据，也不意味着严格保证所有超过 30 秒的数据都会立即被丢弃。
 
@@ -772,7 +774,7 @@ Watermark 的作用：
 
 按照列的位置合并：
 
-```
+```python
 df_union = df1.union(df2)
 ```
 
@@ -792,14 +794,14 @@ Union 会根据位置匹配，不会根据列名匹配。
 
 根据列名匹配：
 
-```
+```python
 df_union = df1.unionByName(df2)
 ```
 
 如果列不同：
 
-```
-df_union = df1.unionByName(    df2,    allowMissingColumns=True)
+```python
+df_union = df1.unionByName(df2,allowMissingColumns=True)
 ```
 
 缺少的列会补 NULL。
@@ -807,9 +809,7 @@ df_union = df1.unionByName(    df2,    allowMissingColumns=True)
 注意：
 
 - `union()` 和 `unionByName()` 都不会自动去重。
-    
 - 如果想去重，可以在之后使用 `distinct()`。
-    
 
 ## 5.4 Handling NULL Values
 
@@ -819,33 +819,33 @@ df_union = df1.unionByName(    df2,    allowMissingColumns=True)
 
 删除所有列都为 NULL 的行：
 
-```
+```python
 df.dropna(how="all")
 ```
 
 删除任意列为 NULL 的行：
 
-```
+```python
 df.dropna(how="any")
 ```
 
 指定列：
 
-```
-df.dropna(    subset=["name", "address"])
+```python
+df.dropna(subset=["name", "address"])
 ```
 
 只要指定列中有任意一列为 NULL，就会删除该行。
 
 指定列全部为 NULL 才删除：
 
-```
-df.dropna(    subset=["name", "address"],    how="all")
+```python
+df.dropna(subset=["name", "address"], how="all")
 ```
 
 还可以使用 `thresh`：
 
-```
+```python
 df.dropna(thresh=3)
 ```
 
@@ -855,19 +855,19 @@ df.dropna(thresh=3)
 
 所有适用列填充相同的值：
 
-```
+```python
 df.fillna("unknown")
 ```
 
 指定不同列：
 
-```
-df.fillna({    "name": "unknown",    "address": "unknown",    "age": 0})
+```python
+df.fillna({ "name": "unknown", "address": "unknown", "age": 0})
 ```
 
 也可以使用：
 
-```
+```python
 df.fillna(0, subset=["price", "quantity"])
 ```
 
@@ -878,14 +878,14 @@ df.fillna(0, subset=["price", "quantity"])
 这是面试中经常被混淆的地方：
 
 - NULL：表示缺失值。
-    
 - NaN：浮点数中的 Not a Number。
-    
 
 它们不是同一个概念。
 
-```
-df.filter(col("name").isNull())df.filter(col("price").isNull())df.filter(isnan(col("price")))
+```python
+df.filter(col("name").isNull())
+df.filter(col("price").isNull())
+df.filter(isnan(col("price")))
 ```
 
 `isNull()` 不等于 `isnan()`。
@@ -895,40 +895,30 @@ df.filter(col("name").isNull())df.filter(col("price").isNull())df.filter(isnan(c
 Q1. What is the difference between distinct() and dropDuplicates()?
 
 - `distinct()` removes duplicate complete rows.
-    
-- `dropDuplicates()` can remove duplicates based on selected columns.
-    
+- `dropDuplicates()` can remove duplicates based on selected columns. 
 - Neither guarantees which record is retained when subset columns have duplicates.
-    
 
 Q2. How would you keep the latest record for each customer?
 
 使用：
 
 - `Window.partitionBy(customer_id)`
-    
 - `orderBy(updated_at.desc())`
-    
 - `row_number()`
-    
 - Filter `row_number = 1`
     
 
 Q3. What is the difference between union() and unionByName()?
 
 - Union matches columns by position.
-    
 - UnionByName matches columns by name.
-    
 - `allowMissingColumns=True` allows missing columns and fills them with NULL.
-    
 
 Q4. Why do we use Watermark in Structured Streaming?
 
 To control late-arriving data and clean old streaming state, preventing unbounded state growth.
 
 Q5. What is the difference between NULL and NaN?
-
 NULL represents missing or unknown data, while NaN is a special floating-point value.
 
 # Module 6. Date & String Functions
@@ -937,40 +927,38 @@ NULL represents missing or unknown data, while NaN is a special floating-point v
 
 导入：
 
-```
+```python
 from pyspark.sql.functions import *
 ```
 
 获取当前时间：
 
-```
-df = df.withColumn(    "current_time",    current_timestamp())
+```python
+df = df.withColumn("current_time", current_timestamp())
 ```
 
 增加日期：
 
-```
-df = df.withColumn(    "new_date",    date_add(col("order_date"), 7))
+```python
+df = df.withColumn("new_date", date_add(col("order_date"), 7))
 ```
 
 减少日期：
 
-```
-df = df.withColumn(    "new_date",    date_sub(col("order_date"), 7))
+```python
+df = df.withColumn("new_date", date_sub(col("order_date"), 7))
 ```
 
 计算两个日期之间的天数：
 
+```python
+df = df.withColumn("duration", datediff(col("current_date"),col("order_date")))
 ```
-df = df.withColumn(    "duration",    datediff(        col("current_date"),        col("order_date")    ))
-```
-
-注意：函数名是 `datediff()`，不是 `date_diff()`。
 
 日期格式化：
 
-```
-df = df.withColumn(    "formatted_date",    date_format(        col("order_date"),        "yyyyMMdd"    ))
+```python
+df = df.withColumn( "formatted_date", date_format(col("order_date"),        "yyyyMMdd"))
 ```
 
 常见日期格式：
@@ -986,75 +974,81 @@ df = df.withColumn(    "formatted_date",    date_format(        col("order_date"
 
 字符串转换成日期：
 
-```
-df = df.withColumn(    "order_date",    to_date(col("order_date"), "yyyy-MM-dd"))
+```python
+df = df.withColumn( "order_date", to_date(col("order_date"), "yyyy-MM-dd"))
 ```
 
 字符串转换成 Timestamp：
 
-```
-df = df.withColumn(    "order_timestamp",    to_timestamp(        col("order_timestamp"),        "yyyy-MM-dd HH:mm:ss"    ))
+```python
+df = df.withColumn( "order_timestamp", to_timestamp(        col("order_timestamp"), "yyyy-MM-dd HH:mm:ss"))
 ```
 
 计算时间差：
 
-```
-df = df.withColumn(    "duration_seconds",    unix_timestamp(col("end_time")) -    unix_timestamp(col("start_time")))
+```python
+df = df.withColumn( "duration_seconds",    
+unix_timestamp(col("end_time")) - unix_timestamp(col("start_time")))
 ```
 
 其他常见函数：
 
-```
-year("order_date")month("order_date")dayofmonth("order_date")dayofweek("order_date")quarter("order_date")weekofyear("order_date")
+```python
+year("order_date")
+month("order_date")
+dayofmonth("order_date")
+dayofweek("order_date")
+quarter("order_date")
+weekofyear("order_date")
 ```
 
 ## 6.2 String Functions
 
 转换大写：
 
-```
-df = df.withColumn(    "status",    upper(col("status")))
+```python
+df = df.withColumn("status", upper(col("status")))
 ```
 
 转换小写：
 
-```
+```python
 lower(col("status"))
 ```
 
 去除首尾空格：
 
-```
+```python
 trim(col("name"))
 ```
 
 只去除左边：
 
-```
+```python
 ltrim(col("name"))
 ```
 
 只去除右边：
 
-```
+```python
 rtrim(col("name"))
 ```
 
 字符串长度：
 
-```
+```python
 length(col("name"))
 ```
 
 字符串替换：
 
-```
-regexp_replace(    col("address"),    ",.*",    "")
+```python
+regexp_replace( col("address"), ",.*", "")
 ```
 
 字符串截取：
 
-```
+```python
 substring(col("order_id"), 1, 5)
 ```
 
@@ -1062,62 +1056,50 @@ substring(col("order_id"), 1, 5)
 
 将字符串拆分为 Array：
 
-```
-df = df.withColumn(    "address_array",    split(col("shipping_address"), ","))
+```python
+df = df.withColumn( "address_array", split(col("shipping_address"), ","))
 ```
 
 提取第一个元素：
 
-```
-df = df.withColumn(    "street_address",    col("address_array")[0])
+```python
+df = df.withColumn("street_address", col("address_array")[0])
 ```
 
 或者：
 
+```python
+df = df.withColumn( street_address",split(col("shipping_address"), ",")[0])
 ```
-df = df.withColumn(    "street_address",    split(col("shipping_address"), ",")[0])
-```
-
-注意：
-
-PySpark DataFrame 的 Array 下标从 0 开始。
-
 ## 6.4 Concat & Concat_WS
 
 拼接字符串：
 
-```
-df = df.withColumn(    "customer_order_id",    concat(        col("customer_id"),        lit("|"),        col("order_id")    ))
+```python
+df = df.withColumn("customer_order_id", 
+concat(col("customer_id"), lit("|"),col("order_id")))
 ```
 
 `concat_ws()`：使用指定分隔符拼接。
 
-```
-df = df.withColumn(    "customer_order_id",    concat_ws(        "|",        col("customer_id"),        col("order_id")    ))
+```python
+df = df.withColumn( "customer_order_id",
+concat_ws("|", col("customer_id"), col("order_id")))
 ```
 
 区别：
-
 - `concat()`：需要自己添加分隔符。
-    
 - `concat_ws()`：自动添加分隔符，并且通常会跳过 NULL 参数。
-    
 
 ## 6.5 Interview Questions
 
 Q1. What is the difference between date_add() and datediff()?
-
 - `date_add()` adds days to a date.
-    
 - `datediff()` calculates the number of days between two dates.
-    
 
 Q2. What is the difference between concat() and concat_ws()?
-
 - `concat()` concatenates columns directly.
-    
 - `concat_ws()` concatenates using a specified separator and skips NULL inputs.
-    
 
 Q3. How would you extract the city from a comma-separated address?
 
@@ -1130,14 +1112,13 @@ Q4. How do you handle different timestamp formats in an ETL pipeline?
 # Module 7. Array, Struct & Complex Data Types
 
 对于处理 JSON、API 数据、Nested Data，这个模块非常重要。
-
 ## 7.1 Struct
 
 Struct 是一个嵌套结构，类似于 JSON Object。
 
 例如：
 
-```
+```json
 {
   "customer": {
     "id": 1,
@@ -1148,13 +1129,13 @@ Struct 是一个嵌套结构，类似于 JSON Object。
 
 读取嵌套字段：
 
-```
-df.select(    col("customer.id"),    col("customer.name"))
+```python
+df.select( col("customer.id"), col("customer.name"))
 ```
 
 也可以：
 
-```
+```python
 df.select("customer.*")
 ```
 
@@ -1164,14 +1145,15 @@ df.select("customer.*")
 
 Array 是一个元素集合。
 
-```
-df = df.withColumn(    "city_array",    split(col("cities"), ","))
+```python
+df = df.withColumn("city_array", split(col("cities"), ","))
 ```
 
 判断 Array 是否包含某个值：
 
-```
-df = df.withColumn(    "city_flag",    array_contains(        col("city_array"),        "Amsterdam"    ))
+```python
+df = df.withColumn("city_flag", 
+array_contains(col("city_array"), "Amsterdam"))
 ```
 
 ## 7.3 Explode
@@ -1179,7 +1161,6 @@ df = df.withColumn(    "city_flag",    array_contains(        col("city_array"),
 `explode()` 将 Array 中的每个元素展开为单独的一行。
 
 例如：
-
 原始数据：
 
 |customer_id|products|
@@ -1189,8 +1170,8 @@ df = df.withColumn(    "city_flag",    array_contains(        col("city_array"),
 
 执行：
 
-```
-df_explode = df.withColumn(    "product",    explode(col("products")))
+```python
+df_explode = df.withColumn("product", explode(col("products")))
 ```
 
 结果：
@@ -1205,27 +1186,25 @@ df_explode = df.withColumn(    "product",    explode(col("products")))
 
 ### Explode vs Explode_outer
 
-```
-df_explode = df.withColumn(    "product",    explode(col("products")))
+```python
+df_explode = df.withColumn("product", explode(col("products")))
 ```
 
-```
-df_explode_outer = df.withColumn(    "product",    explode_outer(col("products")))
+```python
+df_explode_outer = df.withColumn("product", explode_outer(col("products")))
 ```
 
 区别：
 
 - `explode()`：NULL 或空 Array 不产生对应输出行。
-    
 - `explode_outer()`：NULL 或空 Array 仍然保留一行，展开字段为 NULL。
-    
 
 ## 7.4 Inline
 
 如果 Array 中的元素是 Struct，可以使用 `inline()` 直接展开 Struct 字段。
 
-```
-df = df.select(    "customer_id",    inline(col("orders")))
+```python
+df = df.select("customer_id", inline(col("orders")))
 ```
 
 这比先 explode 再提取 Struct 字段更加简洁。
@@ -1236,20 +1215,20 @@ Map 是 Key-Value 结构。
 
 例如：
 
-```
-{    "city": "Amsterdam",    "country": "Netherlands"}
+```json
+{ "city": "Amsterdam", "country": "Netherlands"}
 ```
 
 读取：
 
-```
-df.select(    col("address_map")["city"].alias("city"))
+```python
+df.select(col("address_map")["city"].alias("city"))
 ```
 
 也可以：
 
-```
-df.select(    col("address_map.city"))
+```python
+df.select( col("address_map.city"))
 ```
 
 前提是字段本身为 Map 或 Struct 时使用相应的访问方式。
@@ -1259,11 +1238,8 @@ df.select(    col("address_map.city"))
 Q1. What is the difference between Array, Struct and Map?
 
 - Array: collection of elements.
-    
 - Struct: collection of named fields with defined types.
-    
 - Map: key-value pairs.
-    
 
 Q2. What is the difference between explode() and explode_outer()?
 
@@ -1281,8 +1257,14 @@ Q4. What happens to the row count after explode()?
 
 ## 8.1 Basic Aggregations
 
-```
-df_agg = (    df    .groupBy("product_id", "customer_id")    .agg(        sum("total_price").alias("total_price"),        avg("total_price").alias("avg_price"),        count("*").alias("order_count")    ))
+```python
+df_agg = (  
+	df.groupBy("product_id", "customer_id")
+	.agg(
+	 sum("total_price").alias("total_price")
+	,avg("total_price").alias("avg_price")
+	,count("*").alias("order_count")    
+))
 ```
 
 常见 Aggregation：
@@ -1305,35 +1287,40 @@ df_agg = (    df    .groupBy("product_id", "customer_id")    .agg(        sum("t
 
 精确统计：
 
-```
-df_agg = (    df    .groupBy("product_id")    .agg(        countDistinct("customer_id").alias(            "distinct_customers"        )    ))
+```python
+df_agg = (    
+	df.groupBy("product_id")    
+	.agg(countDistinct("customer_id").alias("distinct_customers")    
+))
 ```
 
 近似统计：
 
-```
-df_agg = (    df    .groupBy("product_id")    .agg(        approx_count_distinct(            "customer_id"        ).alias("distinct_customers")    ))
+```python
+df_agg = (    df.groupBy("product_id")
+	.agg(approx_count_distinct("customer_id").alias("distinct_customers")))
 ```
 
 区别：
 
 - `countDistinct()`：精确结果，但可能需要更多计算和 Shuffle 资源。
-    
 - `approx_count_distinct()`：使用 HyperLogLog++ 等近似算法，通常更节省资源，适合大规模数据的估算。
-    
 
 ## 8.3 Collect_List vs Collect_Set
 
 `collect_list()`：收集分组中的所有元素，保留重复值。
 
-```
-df_collect = (    df    .groupBy("customer_id")    .agg(        collect_list("product_id").alias("products")    ))
+```python
+df_collect = (    
+	df.groupBy("customer_id")
+	  .agg( collect_list("product_id").alias("products") ))
 ```
 
 `collect_set()`：收集唯一元素，不保留重复值。
 
-```
-df_collect = (    df    .groupBy("customer_id")    .agg(        collect_set("product_id").alias("products")    ))
+```python
+df_collect = (    df.groupBy("customer_id").agg(collect_set("product_id").alias("products")    
+))
 ```
 
 注意：两者都不保证元素顺序。
@@ -1354,8 +1341,9 @@ Pivot 将行转换为列。
 
 代码：
 
-```
-df_pivot = (    df    .groupBy("customer_id")    .pivot("order_status")    .agg(count("order_id")))
+```python
+df_pivot = ( 
+df.groupBy("customer_id").pivot("order_status").agg(count("order_id")))
 ```
 
 结果：
@@ -1367,8 +1355,9 @@ df_pivot = (    df    .groupBy("customer_id")    .pivot("order_status")    .agg(
 
 如果已知状态集合，建议明确指定：
 
-```
-df_pivot = (    df    .groupBy("customer_id")    .pivot(        "order_status",        ["Completed", "Returned"]    )    .agg(count("order_id")))
+```python
+df_pivot = ( df.groupBy("customer_id")
+.pivot("order_status", ["Completed", "Returned"]).agg(count("order_id")))
 ```
 
 这样可以避免 Spark 为推断 Pivot 列值而进行额外计算。
@@ -1377,14 +1366,18 @@ df_pivot = (    df    .groupBy("customer_id")    .pivot(        "order_status", 
 
 类似 SQL CASE WHEN。
 
-```
-df = df.withColumn(    "return_flag",    when(col("return_count") == 1, "low")    .when(col("return_count") <= 3, "mid")    .when(col("return_count") > 3, "high")    .otherwise("no return"))
+```python
+df = df.withColumn( "return_flag", 
+	 when(col("return_count") == 1, "low")
+	.when(col("return_count") <= 3, "mid") 
+	.when(col("return_count") > 3, "high")    
+	.otherwise("no return"))
 ```
 
 也可以：
 
-```
-df = df.withColumn(    "discount",    when(col("amount") > 1000, 0.2)    .otherwise(0.1))
+```python
+df = df.withColumn("discount",when(col("amount") > 1000, 0.2).otherwise(0.1))
 ```
 
 注意：条件从上往下判断，匹配第一个 TRUE 的条件后就返回结果。
@@ -1394,9 +1387,7 @@ df = df.withColumn(    "discount",    when(col("amount") > 1000, 0.2)    .otherw
 Q1. What is the difference between count(*) and count(column)?
 
 - `count(*)` counts all rows.
-    
 - `count(column)` counts non-NULL values.
-    
 
 Q2. What is the difference between countDistinct() and approx_count_distinct()?
 
@@ -1405,11 +1396,8 @@ Q2. What is the difference between countDistinct() and approx_count_distinct()?
 Q3. What is the difference between collect_list() and collect_set()?
 
 - `collect_list()` retains duplicates.
-    
 - `collect_set()` removes duplicates.
-    
 - Neither guarantees ordering.
-    
 
 Q4. What is Pivot in PySpark?
 
@@ -1437,36 +1425,39 @@ Join 是 Data Engineer 面试的重点之一。
 
 ## 9.2 Basic Join
 
-```
-df_inner = df1.join(    df2,    df1.id == df2.id,    "inner")
+```python
+df_inner = df1.join(df2, df1.id == df2.id,"inner")
 ```
 
 如果 Join Key 相同：
 
-```
-df_inner = df1.join(    df2,    on="id",    how="inner")
+```python
+df_inner = df1.join(df2, on="id", how="inner")
 ```
 
 也可以传入多个 Join Keys：
 
-```
-df_inner = df1.join(    df2,    on=["customer_id", "order_id"],    how="inner")
+```python
+df_inner = df1.join(df2,on=["customer_id", "order_id"],how="inner")
 ```
 
 ## 9.3 Select Columns After Join
 
 如果两张表存在同名字段，建议使用 Alias。
 
-```
-left = df1.alias("l")right = df2.alias("r")df_join = (    left.join(        right,        col("l.id") == col("r.id"),        "inner"    )    .select(        col("l.id"),        col("l.name"),        col("r.amount")    ))
+```python
+left = df1.alias("l")
+right = df2.alias("r")
+df_join = ( left.join(right, col("l.id") == col("r.id"), "inner")    
+.select( col("l.id"), col("l.name"), col("r.amount")))
 ```
 
 ## 9.4 Left Semi Join
 
 只保留左表中能够在右表找到匹配记录的行。
 
-```
-df_semi = df1.join(    df2,    df1.id == df2.id,    "left_semi")
+```python
+df_semi = df1.join(df2, df1.id == df2.id,  "left_semi")
 ```
 
 可以理解为 SQL EXISTS。
@@ -1475,8 +1466,8 @@ df_semi = df1.join(    df2,    df1.id == df2.id,    "left_semi")
 
 保留左表中没有匹配记录的行。
 
-```
-df_anti = df1.join(    df2,    df1.id == df2.id,    "left_anti")
+```python
+df_anti = df1.join(df2, df1.id == df2.id, "left_anti")
 ```
 
 可以理解为 SQL NOT EXISTS。
@@ -1484,20 +1475,17 @@ df_anti = df1.join(    df2,    df1.id == df2.id,    "left_anti")
 实际使用场景：
 
 - 找出尚未处理的订单。
-    
 - 找出源数据中不存在于目标表的记录。
-    
 - 数据质量检查。
-    
 - Incremental ETL。
-    
 
 ## 9.6 Broadcast Join
 
 当一张表比较小，可以将它广播到所有 Executors，避免大表之间的 Shuffle。
 
-```
-from pyspark.sql.functions import broadcastdf_join = df_large.join(    broadcast(df_small),    on="customer_id",    how="inner")
+```python
+from pyspark.sql.functions import broadcast
+df_join = df_large.join(broadcast(df_small),  on="customer_id", how="inner")
 ```
 
 执行逻辑：
@@ -1519,18 +1507,13 @@ from pyspark.sql.functions import broadcastdf_join = df_large.join(    broadcast
 优点：
 
 - 避免大表之间的 Shuffle。
-    
 - 减少网络数据传输。
-    
 - 提高 Join 性能。
-    
 
 限制：
 
 - 小表必须能够安全地放入各 Executor 的内存。
-    
 - 广播太大的表可能造成内存压力甚至 OOM。
-    
 
 ## 9.7 Join Skew
 
@@ -1549,15 +1532,10 @@ Data Skew：部分 Join Key 出现频率特别高。
 解决方式：
 
 1. Broadcast Join（适用时）。
-    
 2. Salting。
-    
 3. AQE Skew Join Optimization。
-    
 4. 预聚合。
-    
 5. 合理处理 NULL Key。
-    
 
 Salting 思路：
 
@@ -1572,7 +1550,6 @@ A_4
 ```
 
 将热点 Key 分散到不同 Partition，降低单个 Task 的负担。
-
 注意：Salting 需要对另一侧数据进行相应扩展或匹配，不能只修改一侧 Join Key，否则会漏掉匹配记录。
 
 ## 9.8 Interview Questions
@@ -1580,11 +1557,8 @@ A_4
 Q1. What is the difference between Left Semi Join and Left Anti Join?
 
 - Left Semi returns matching rows from the left DataFrame.
-    
 - Left Anti returns non-matching rows from the left DataFrame.
-    
 - Neither returns columns from the right DataFrame.
-    
 
 Q2. What is a Broadcast Join and when would you use it?
 
@@ -1601,19 +1575,12 @@ Q4. Why can a Join produce more rows than the original DataFrame?
 Q5. How would you optimize a large-to-large Join?
 
 - Filter early.
-    
 - Select only required columns.
-    
 - Ensure compatible join keys and data types.
-    
 - Use suitable partitioning.
-    
 - Handle data skew.
-    
 - Inspect the physical execution plan.
-    
 - Leverage AQE where appropriate.
-    
 
 # Module 10. Window Functions
 
@@ -1623,35 +1590,34 @@ Window Function 是荷兰 Data Engineer 面试中非常值得重点练习的内�
 
 ## 10.1 Window Structure
 
-```
-from pyspark.sql.window import Windowfrom pyspark.sql.functions import *window_spec = (    Window    .partitionBy("customer_id")    .orderBy("order_date"))df = df.withColumn(    "row_num",    row_number().over(window_spec))
+```python
+from pyspark.sql.window 
+import Window
+from pyspark.sql.functions import *
+window_spec = (Window.partitionBy("customer_id") .orderBy("order_date"))
+df = df.withColumn( "row_num", row_number().over(window_spec))
 ```
 
 三个核心概念：
 
 - `partitionBy()`：定义分组。
-    
 - `orderBy()`：定义组内排序。
-    
 - `rowsBetween()` / `rangeBetween()`：定义 Window Frame。
-    
 
 ## 10.2 Row_Number
 
 给每个 Partition 中的记录分配唯一序号。
 
-```
-df = df.withColumn(    "row_num",    row_number().over(        Window        .partitionBy("customer_id")        .orderBy(col("order_date").desc())    ))
+```python
+df = df.withColumn("row_num", row_number().over(
+Window.partitionBy("customer_id").orderBy(col("order_date").desc())))
 ```
 
 用途：
 
 - 去重。
-    
 - 保留最新记录。
-    
 - Top N 查询。
-    
 
 ## 10.3 Rank vs Dense_Rank vs Row_Number
 
@@ -1671,24 +1637,26 @@ df = df.withColumn(    "row_num",    row_number().over(        Window        .pa
 区别：
 
 - `row_number()`：每条记录都有唯一序号。
-    
 - `rank()`：相同值排名相同，但后面会跳号。
-    
 - `dense_rank()`：相同值排名相同，但后面不跳号。
-    
 
 代码：
 
-```
-window_spec = Window.orderBy(    col("marks").desc())df = (    df    .withColumn(        "row_num",        row_number().over(window_spec)    )    .withColumn(        "rank",        rank().over(window_spec)    )    .withColumn(        "dense_rank",        dense_rank().over(window_spec)    ))
+```python
+window_spec = Window.orderBy(col("marks").desc())
+df = (df.withColumn("row_num", row_number().over(window_spec) )    
+		.withColumn("rank", rank().over(window_spec))    
+		.withColumn("dense_rank",dense_rank().over(window_spec)))
 ```
 
 ## 10.4 Deduplication with Window
 
 例如每个客户只保留最新订单：
 
-```
-window_spec = (    Window    .partitionBy("customer_id")    .orderBy(        col("updated_at").desc(),        col("order_id").desc()    ))df_latest = (    df    .withColumn(        "rn",        row_number().over(window_spec)    )    .filter(col("rn") == 1)    .drop("rn"))
+```python
+window_spec = (Window.partitionBy("customer_id").orderBy(col("updated_at").desc(),        col("order_id").desc()))
+
+df_latest = (df.withColumn("rn", row_number().over(window_spec)).filter(col("rn") == 1).drop("rn"))
 ```
 
 这里添加 `order_id` 是为了在 `updated_at` 相同的情况下提供确定性的排序。
@@ -1697,8 +1665,9 @@ window_spec = (    Window    .partitionBy("customer_id")    .orderBy(        col
 
 累计求和：
 
-```
-window_spec = (    Window    .partitionBy("customer_id")    .orderBy("order_date")    .rowsBetween(        Window.unboundedPreceding,        Window.currentRow    ))df = df.withColumn(    "cumulative_revenue",    sum("revenue").over(window_spec))
+```python
+window_spec = (Window.partitionBy("customer_id").orderBy("order_date").rowsBetween(        Window.unboundedPreceding,Window.currentRow))
+df = df.withColumn("cumulative_revenue",sum("revenue").over(window_spec))
 ```
 
 计算逻辑：
@@ -1709,62 +1678,54 @@ window_spec = (    Window    .partitionBy("customer_id")    .orderBy("order_date
 |Jan 2|200|300|
 |Jan 3|150|450|
 
-注意：你原笔记中的 `rowBetween()` 应改为 `rowsBetween()`。
-
 ## 10.6 Unbounded Following
 
 如果想计算整个 Partition 的总和，并把相同总和写入每一行：
 
-```
-window_spec = (    Window    .partitionBy("customer_id")    .orderBy("order_date")    .rowsBetween(        Window.unboundedPreceding,        Window.unboundedFollowing    ))df = df.withColumn(    "total_revenue",    sum("revenue").over(window_spec))
+```python
+window_spec = (Window.partitionBy("customer_id").orderBy("order_date")    .rowsBetween(Window.unboundedPreceding, Window.unboundedFollowing))
+df = df.withColumn("total_revenue", sum("revenue").over(window_spec))
 ```
 
 注意：
 
 - `unboundedPreceding`：从 Partition 开始。
-    
 - `currentRow`：当前行。
-    
 - `unboundedFollowing`：直到 Partition 结束。
-    
 
 如果不需要排序，也可以使用：
 
-```
+```python
 window_spec = Window.partitionBy("customer_id")
 ```
 
 ## 10.7 Lag & Lead
 
-这是你笔记中值得补充的高频函数。
 
 `lag()`：获取前一行的值。
 
-```
-df = df.withColumn(    "previous_revenue",    lag("revenue", 1).over(window_spec))
+```python
+df = df.withColumn( "previous_revenue", lag("revenue", 1).over(window_spec))
 ```
 
 `lead()`：获取后一行的值。
 
-```
-df = df.withColumn(    "next_revenue",    lead("revenue", 1).over(window_spec))
+```python
+df = df.withColumn( "next_revenue", lead("revenue", 1).over(window_spec))
 ```
 
 常见用途：
 
 - 比较本次订单与上次订单。
-    
 - 计算日环比。
-    
 - 检查状态变化。
-    
 - 检测连续事件。
-    
 
 例如计算收入变化：
 
-```
-df = df.withColumn(    "revenue_change",    col("revenue") -    lag("revenue", 1).over(window_spec))
+```python
+df = df.withColumn("revenue_change", 
+	col("revenue") - lag("revenue", 1).over(window_spec))
 ```
 
 ## 10.8 Window Frame: Rows vs Range
@@ -1772,13 +1733,11 @@ df = df.withColumn(    "revenue_change",    col("revenue") -    lag("revenue", 1
 这是一个容易被忽略的面试知识点。
 
 - `rowsBetween()`：按照物理行的位置定义窗口。
-    
 - `rangeBetween()`：按照排序列的数值范围定义窗口。
-    
 
 例如：
 
-```
+```python
 Window.orderBy("salary").rowsBetween(-1, 0)
 ```
 
@@ -1786,7 +1745,7 @@ Window.orderBy("salary").rowsBetween(-1, 0)
 
 而：
 
-```
+```python
 Window.orderBy("salary").rangeBetween(-100, 0)
 ```
 
@@ -1799,9 +1758,7 @@ Window.orderBy("salary").rangeBetween(-100, 0)
 Q1. What is the difference between GroupBy and Window Functions?
 
 - GroupBy reduces the number of rows.
-    
 - Window Functions preserve the original rows and add calculated columns.
-    
 
 Q2. What is the difference between rank(), dense_rank() and row_number()?
 
@@ -1831,24 +1788,28 @@ Q6. What are lag() and lead() used for?
 
 Spark 内置函数：
 
-```
-df = df.withColumn(    "square",    col("price") * col("price"))
+```python
+df = df.withColumn("square", col("price") * col("price"))
 ```
 
 Python UDF：
 
-```
-from pyspark.sql.functions import udffrom pyspark.sql.types import DoubleTypedef my_square(x):    return round(x * x, 2)my_square_udf = udf(    my_square,    DoubleType())df = df.withColumn(    "price_square",    my_square_udf("price"))
+```python
+from pyspark.sql.functions import udf
+from pyspark.sql.types import DoubleType
+
+def my_square(x):    
+	return round(x * x, 2)
+	
+my_square_udf = udf(my_square, DoubleType())
+df = df.withColumn("price_square", my_square_udf("price"))
 ```
 
 区别：
 
 - Built-in Functions 可以被 Catalyst Optimizer 优化。
-    
 - Python UDF 通常需要在 JVM 和 Python Worker 之间进行数据转换。
-    
 - Python UDF 会引入额外的序列化和执行开销。
-    
 
 因此，优先使用 Spark Built-in Functions。
 
@@ -1856,26 +1817,33 @@ from pyspark.sql.functions import udffrom pyspark.sql.types import DoubleTypedef
 
 也可以直接使用装饰器：
 
-```
-@udf(returnType=DoubleType())def my_square(x):    return round(x * x, 2)
+```python
+@udf(returnType=DoubleType())
+def my_square(x):    
+	return round(x * x, 2)
 ```
 
 调用：
 
-```
-df = df.withColumn(    "price_square",    my_square(col("price")))
+```python
+df = df.withColumn("price_square", my_square(col("price")))
 ```
 
 ## 11.3 Register UDF for SQL
 
-```
-spark.udf.register(    "my_square_udf",    my_square)
+```python
+spark.udf.register("my_square_udf", my_square)
 ```
 
 然后可以在 SQL 中调用：
 
-```
-df.createOrReplaceTempView("orders")result = spark.sql("""    SELECT        price,        my_square_udf(price) AS price_square    FROM orders""")
+```python
+df.createOrReplaceTempView("orders")
+result = spark.sql("""    
+		SELECT price,        
+		my_square_udf(price) AS price_square    
+		FROM orders
+	""")
 ```
 
 ## 11.4 Pandas UDF / Vectorized UDF
@@ -1885,31 +1853,43 @@ Pandas UDF 使用 Apache Arrow 进行 JVM 和 Python 之间的列式数据传输
 特点：
 
 - 使用批次（Batch）处理数据。
-    
 - 减少逐行序列化和函数调用开销。
-    
 - 通常比普通 Python UDF 更快。
-    
 - 仍然需要考虑 Python 执行和内存开销。
-    
 
 ### Series to Series
 
-```
-import pandas as pdfrom pyspark.sql.functions import pandas_udf@pandas_udf("double")def price_func(    price: pd.Series,    quantity: pd.Series) -> pd.Series:    return price * quantitydf = df.withColumn(    "total_price",    price_func(        col("price"),        col("quantity")    ))
+```python
+import pandas as pd
+from pyspark.sql.functions import pandas_udf
+@pandas_udf("double")
+def price_func(price: pd.Series, quantity: pd.Series) -> pd.Series:    
+	return price * quantity
+
+df = df.withColumn( "total_price", price_func(col("price"),        col("quantity")))
 ```
 
 这里输入和输出都是 Pandas Series。
-
 ### Iterator of Series to Iterator of Series
-
 适合需要在多个 Batch 中复用初始化资源的场景，例如加载 ML Model。
 
-```
-from typing import Iteratorimport pandas as pd@pandas_udf("double")def iter_func(    batches: Iterator[pd.Series]) -> Iterator[pd.Series]:    model = load_model()    for batch in batches:        yield model.predict(batch)
+```python
+from typing import Iterator
+import pandas as pd
+@pandas_udf("double")
+	def iter_func(batches: Iterator[pd.Series]) -> Iterator[pd.Series]:    
+	model = load_model()    
+	for batch in batches:        
+		yield model.predict(batch)
 ```
 
 注意：这个例子中的 `load_model()` 是示意函数，需要自己定义。
+自动分batch
+可设置
+spark.conf.set(
+    "spark.sql.execution.arrow.maxRecordsPerBatch",
+    "10000"
+)
 
 它的价值是：可以在一个 Iterator 调用过程中初始化模型一次，然后处理多个 Batch，而不是每个 Batch 都重新加载模型。
 
@@ -1917,20 +1897,24 @@ from typing import Iteratorimport pandas as pd@pandas_udf("double")def iter_func
 
 当需要对每个 Group 使用 Pandas 进行复杂计算时，可以使用 `applyInPandas()`。
 
-```
-def calc_avg(pdf: pd.DataFrame) -> pd.DataFrame:    return pd.DataFrame({        "customer": [pdf["customer"].iloc[0]],        "avg_amount": [pdf["amount"].mean()]    })result = (    df    .groupBy("customer")    .applyInPandas(        calc_avg,        schema="""            customer STRING,            avg_amount DOUBLE        """    ))
+```python
+def calc_avg(pdf: pd.DataFrame) -> pd.DataFrame:
+	    
+	return pd.DataFrame({
+		"customer": [pdf["customer"].iloc[0]], 
+		"avg_amount": [pdf["amount"].mean()]
+	})
+
+result = (df.groupBy("customer").applyInPandas(calc_avg,
+	schema=""" customer STRING, avg_amount DOUBLE """ ))
 ```
 
 注意：
 
 - 每个 Group 会被转换成 Pandas DataFrame。
-    
 - 需要先按 Group Key Shuffle。
-    
 - 单个 Group 太大时可能导致 Python Worker OOM。
-    
 - 不适合没有必要使用 Pandas 的简单聚合任务。
-    
 
 ## 11.5 UDF vs Pandas UDF
 
@@ -1948,11 +1932,8 @@ def calc_avg(pdf: pd.DataFrame) -> pd.DataFrame:    return pd.DataFrame({       
 Q1. Why are Python UDFs slower than Spark built-in functions?
 
 - JVM-Python serialization overhead.
-    
 - Python execution overhead.
-    
 - Limited Catalyst optimization of UDF internals.
-    
 
 Q2. What is Apache Arrow?
 
@@ -1969,33 +1950,33 @@ Q4. When would you use applyInPandas()?
 Q5. How would you optimize a slow Python UDF?
 
 - Replace it with built-in Spark functions.
-    
 - Use Pandas UDF if appropriate.
-    
 - Avoid unnecessary Python-JVM data transfer.
-    
 - Reduce input columns and rows before UDF execution.
-    
 
 # Module 12. User Defined Table Functions (UDTF)
 
 UDTF 与普通 UDF 的最大区别是：
 
 - UDF：通常是一行输入对应一个值。
-    
 - UDTF：一行输入可以产生多行输出。
-    
 
 例如：
 
-```
-from pyspark.sql.functions import udtf@udtf(returnType="word STRING")class SplitWords:    def eval(self, text):        for word in text.split():            yield (word,)
+```python
+from pyspark.sql.functions 
+import udtf
+@udtf(returnType="word STRING")
+class SplitWords:    
+	def eval(self, text):        
+		for word in text.split():            
+			yield (word,)
 ```
 
 调用：
 
-```
-df = spark.range(1).select(    SplitWords(lit("hello spark python")))
+```python
+df = spark.range(1).select( SplitWords(lit("hello spark python")))
 ```
 
 预期结果：
@@ -2009,11 +1990,8 @@ df = spark.range(1).select(    SplitWords(lit("hello spark python")))
 注意：
 
 - UDTF 的输出 Schema 可以包含多个字段。
-    
 - `eval()` 使用 `yield` 返回多行结果。
-    
 - 需要注意具体 Spark 版本对 UDTF API 的支持。
-    
 
 ## Interview Questions
 
@@ -2031,43 +2009,56 @@ Q2. When would you use UDTF instead of explode()?
 
 写入 CSV：
 
-```
-df.write \    .format("csv") \    .mode("overwrite") \    .option("header", True) \    .save("/data/output/orders")
+```python
+df.write \    
+	.format("csv") \    
+	.mode("overwrite") \    
+	.option("header", True) \    
+	.save("/data/output/orders")
 ```
 
 写入 Parquet：
 
-```
-df.write \    .format("parquet") \    .mode("overwrite") \    .save("/data/output/orders")
+```python
+df.write \    
+	.format("parquet") \    
+	.mode("overwrite") \    
+	.save("/data/output/orders")
 ```
 
 写入 Delta：
 
-```
-df.write \    .format("delta") \    .mode("overwrite") \    .save("/data/output/orders")
+```python
+df.write \    
+	.format("delta") \    
+	.mode("overwrite") \    
+	.save("/data/output/orders")
 ```
 
 ## 13.2 Save vs SaveAsTable
 
 `save()`：
 
-```
-df.write.format("delta").save(    "/data/output/orders")
+```python
+df.write.format("delta").save("/data/output/orders")
 ```
 
 直接写入 Storage Path。
 
 `saveAsTable()`：
 
-```
-df.write \    .format("delta") \    .mode("overwrite") \    .saveAsTable("catalog.schema.orders")
+```python
+df.write \    
+	.format("delta") \    
+	.mode("overwrite") \    
+	.saveAsTable("catalog.schema.orders")
 ```
 
 创建或写入 Catalog 中的表。
 
 在 Databricks Unity Catalog 环境中，建议优先使用完整的三段式表名：
 
-```
+```python
 catalog.schema.table
 ```
 
@@ -2082,18 +2073,26 @@ catalog.schema.table
 
 例如：
 
-```
+```python
 df.write.mode("append").format("delta").save(path)
 ```
 
 注意：Append 并不会自动检查业务主键，因此可能产生重复记录。
 
+对比structure stream！
+
+1. `outputMode`：`append`、`update`、`complete` （for structured streaming）
+2. `SaveMode`：`append`、`overwrite`、`ignore`、`error`
+
 ## 13.4 Partitioned Write
 
-这是你原笔记中值得补充的重点。
 
-```
-df.write \    .format("parquet") \    .mode("overwrite") \    .partitionBy("year", "month") \    .save("/data/orders")
+```python
+df.write \    
+	.format("parquet") \    
+	.mode("overwrite") \    
+	.partitionBy("year", "month") \    
+	.save("/data/orders")
 ```
 
 生成类似目录：
@@ -2110,27 +2109,23 @@ orders/
 优势：
 
 - Partition Pruning。
-    
 - 减少不必要的数据读取。
-    
 - 提高查询效率。
-    
 
 注意：
 
 - 不要选择基数特别高的 Partition Column，例如 customer_id。
-    
 - Partition 过多可能造成大量小文件。
-    
 - Partitioning 应根据查询过滤条件和数据分布设计。
-    
 
 ## 13.5 ReplaceWhere
 
 Delta Lake 支持通过 `replaceWhere` 只覆盖满足指定条件的数据。
 
-```
-(    df.write    .format("delta")    .mode("overwrite")    .option(        "replaceWhere",        "order_date = '2025-01-02'"    )    .save(path))
+```python
+(df.write.format("delta")
+	.mode("overwrite")    
+	.option("replaceWhere", "order_date = '2025-01-02'").save(path))
 ```
 
 这通常用于按日期重新处理某一天的数据。
@@ -2155,43 +2150,34 @@ After ReplaceWhere:
 注意：
 
 - `replaceWhere` 是 Delta Lake 的条件覆盖功能。
-    
 - 应启用和理解对应版本的约束检查，确保输入数据满足覆盖条件。
-    
 - 它不是普通 Parquet 写入的通用功能。
-    
 
 ## 13.6 Small Files Problem
 
 大量小文件会造成：
 
 - File Listing Overhead。
-    
 - Metadata Overhead。
-    
 - 更多 Task 调度开销。
-    
 - 查询性能下降。
-    
 
 解决方式：
 
-```
+```python
 df.coalesce(10).write.format("parquet").save(path)
 ```
 
 或者：
 
-```
+```python
 df.repartition(10).write.format("parquet").save(path)
 ```
 
 区别：
 
 - `coalesce()`：通常减少 Partition，不进行完整 Shuffle。
-    
 - `repartition()`：会 Shuffle，可以增加或减少 Partition，并且可以重新分布数据。
-    
 
 Databricks Delta Lake 还可以使用 OPTIMIZE 来合并小文件。
 
@@ -2204,11 +2190,8 @@ Append adds new data, while overwrite replaces existing data according to the wr
 Q2. What is the difference between repartition() and coalesce()?
 
 - Repartition performs a Shuffle.
-    
 - Coalesce usually reduces partitions without a full Shuffle.
-    
 - Repartition can increase or decrease partitions.
-    
 
 Q3. Why do we partition data when writing Parquet or Delta?
 
@@ -2225,7 +2208,6 @@ It replaces only data matching a specified predicate, useful for selective batch
 # Module 14. Delta Lake Fundamentals
 
 这是 Databricks / PySpark Data Engineer 面试的核心知识点。
-
 ## 14.1 What is Delta Lake?
 
 Delta Lake 是建立在 Parquet 文件之上的 Storage Layer，增加了 Transaction Log 和事务管理能力。
@@ -2251,21 +2233,13 @@ Actual Data              Transaction Log
 Delta Lake 主要提供：
 
 1. ACID Transactions。
-    
 2. Schema Enforcement。
-    
 3. Schema Evolution。
-    
 4. Time Travel。
-    
 5. MERGE / UPSERT。
-    
 6. DELETE / UPDATE。
-    
 7. Concurrent Writes。
-    
 8. Transactional Streaming and Batch Processing。
-    
 
 ## 14.2 Delta Transaction Log
 
@@ -2299,22 +2273,16 @@ Version 3: Delete Data
 Delta Log 中主要记录：
 
 - Add：新增数据文件。
-    
 - Remove：逻辑删除数据文件。
-    
 - Metadata：Schema、Partition 等表信息。
-    
 - Protocol：Reader 和 Writer Protocol。
-    
 - Commit Information：Transaction 相关信息。
-    
 
 重要理解：
 
 Delta Lake 不会因为每次 Update 就直接修改原始 Parquet 文件。
 
 例如：
-
 ```
 Before:
 part-001.parquet
@@ -2365,8 +2333,12 @@ age INT
 
 解决方法：
 
-```
-df.write \    .format("delta") \    .option("mergeSchema", "true") \    .mode("append") \    .save(path)
+```python
+df.write \    
+	.format("delta") \    
+	.option("mergeSchema", "true") \    
+	.mode("append") \    
+	.save(path)
 ```
 
 这可以启用 Schema Evolution，允许新增兼容字段。
@@ -2374,11 +2346,8 @@ df.write \    .format("delta") \    .option("mergeSchema", "true") \    .mode("a
 注意：
 
 - Schema Enforcement：控制写入的数据是否符合已有 Schema。
-    
 - Schema Evolution：允许 Schema 根据写入数据发生变化。
-    
 - `mergeSchema` 不是所有 Schema 变化都能自动处理，复杂类型变更仍然需要考虑兼容性。
-    
 
 ## 14.5 Interview Questions
 

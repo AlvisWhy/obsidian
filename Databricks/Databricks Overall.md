@@ -2322,7 +2322,6 @@ Checkpoint 的作用：
 - 通过 Parquet 格式保存累计状态。
 
 例如：
-
 ```
 Read Snapshot:
     |
@@ -2330,7 +2329,6 @@ Read Snapshot:
     |
     └── JSON Logs after Checkpoint
 ```
-
 不需要从 Version 0 开始读取所有 JSON。
 
 ### Statistics
@@ -3114,7 +3112,7 @@ Databricks Unity Catalog 支持 Table Lineage。
 
 查询：
 
-```
+```SQL
 SELECT
     source_table_full_name,
     target_table_full_name
@@ -3128,17 +3126,9 @@ WHERE target_table_full_name =
 需要注意：
 
 - Table Lineage 记录表级别的访问和数据流关系。
-    
 - Column Lineage 可以提供更细粒度的字段级血缘信息。
-    
 - 并非所有操作和外部系统都能自动形成完整 Lineage。
-    
 - Lineage 不等于完整的业务文档，也不一定记录每个 Python 函数内部的全部逻辑。
-    
-
-![](https://www.google.com/s2/favicons?domain=https://docs.databricks.com&sz=32)
-
-Databricks on Google Cloud
 
 ## 8.5 Production Best Practices
 
@@ -3203,7 +3193,6 @@ Data Lineage tracks how data flows from source systems to downstream tables and 
 - 要求数据质量可监控。
     
 - 需要控制云计算成本。
-    
 
 ## 9.1 整体架构
 
@@ -3262,32 +3251,23 @@ ingest_timestamp
 原则：
 
 - 尽量保留 Source 信息。
-    
 - 不轻易丢弃原始数据。
-    
 - 保留足够的 Metadata 支持排查问题。
-    
 
 ### Silver
 
 执行：
 
 - Deduplication。
-    
 - Schema Validation。
-    
 - CDC Processing。
-    
-- SCD Type 2。
-    
+- SCD Type 2
 - Data Quality Checks。
-    
 
 ### Gold
 
 例如：
-
-```
+```SQL
 CREATE OR REPLACE TABLE gold.daily_revenue AS
 SELECT
     DATE(order_timestamp) AS order_date,
@@ -3330,9 +3310,28 @@ GROUP BY DATE(order_timestamp);
 0/8
 
 Auto Loader：cloudFiles、Schema Location、Checkpoint
+```python
+df.readStream
+	.format('cloudFiles')
+	.option('cloudFiles.format')
 
+
+```
 Schema Evolution：addNewColumns、rescued_data、mergeSchema
 
+```python
+df.readStream
+	.format('cloudFiles')
+	.option('cloudFiles.format')
+	.option( "cloudFiles.schemaEvolutionMode", "addNewColumns")
+
+df.write
+	.format('delta')
+	.option('merge_schema', 'true')
+	.mode('append')
+	
+
+```
 Structured Streaming：Micro-batch、Trigger、Checkpoint
 
 Watermark、Window Aggregation、State Store
@@ -3344,6 +3343,8 @@ CDC、CDF、SCD Type 1 / Type 2
 Lakeflow Pipelines：Streaming Table、Materialized View、AUTO CDC
 
 Data Quality：CHECK、Expectations、Quarantine
+
+
 
 第二优先级：需要理解原理和取舍
 

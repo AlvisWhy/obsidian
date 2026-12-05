@@ -10,18 +10,6 @@ uniq
 wc
 xargs
 
-grep
-awk
-sed
-find
-cat
-head
-tail
-sort
-uniq
-wc
-xargs
-
 if
 for
 while

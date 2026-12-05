@@ -7,9 +7,7 @@ Spark SQL 是 Apache Spark 中用于结构化数据处理的模块。
 可以通过两种方式处理数据：
 
 - DataFrame API：使用 Python / Scala 编写 Transformation。
-    
 - Spark SQL：使用 SQL 查询数据。
-    
 
 两者底层都使用 Spark SQL Engine，可以共享 Catalyst Optimizer 和 Physical Execution Engine。
 
@@ -17,20 +15,22 @@ Spark SQL 是 Apache Spark 中用于结构化数据处理的模块。
 
 DataFrame API
 
-```
-df_filtered = (    df.filter(col("order_id").isin(1001, 1002, 10001))      .select("order_id", "customer_id"))
+```python
+df_filtered = ( df.filter(col("order_id").isin(1001, 1002, 10001))      .select("order_id", "customer_id"))
 ```
 
 Spark SQL
 
-```
-df.createOrReplaceTempView("orders")df_sql = spark.sql("""    SELECT order_id, customer_id    FROM orders    WHERE order_id IN (1001, 1002, 10001)""")
+```python
+df.createOrReplaceTempView("orders")
+df_sql = spark.sql("""SELECT order_id, customer_id    FROM orders    WHERE order_id IN (1001, 1002, 10001)""")
 ```
 
 两种方式都返回 Spark DataFrame。
 
 ```
-df_sql.show()df_sql.printSchema()
+df_sql.show()
+df_sql.printSchema()
 ```
 
 注意：
@@ -41,28 +41,27 @@ df_sql.show()df_sql.printSchema()
 
 Temporary View 是将 DataFrame 注册成一个临时 SQL View。
 
-```
+```python
 df.createOrReplaceTempView("csv_view")
 ```
 
 查询：
 
-```
-df_sql = spark.sql("""    SELECT *    FROM csv_view    WHERE order_id IN (1001, 1002, 10001)""")
+```python
+df_sql = spark.sql("""   
+			SELECT *    
+			FROM csv_view    
+			WHERE order_id IN (1001, 1002, 10001)
+		""")
 ```
 
 特点：
 
 - 只在当前 SparkSession 中有效。
-    
 - 不会将数据复制成一份新的物理表。
-    
 - View 主要保存查询逻辑。
-    
 - SparkSession 结束后，View 消失。
-    
 - 可以通过 `createOrReplaceTempView()` 覆盖已有 View。
-    
 
 结构：
 
@@ -86,28 +85,23 @@ Global Temporary View 可以在同一个 Spark Application 的不同 SparkSessio
 
 创建：
 
-```
+```python
 df.createOrReplaceGlobalTempView("global_view")
 ```
 
 查询：
 
-```
+```python
 df_sql = spark.sql("""    SELECT *    FROM global_temp.global_view""")
 ```
 
 注意：
 
 - 不同 SparkSession 可以访问。
-    
 - 必须使用 `global_temp` 这个默认 Database 前缀。
-    
 - 生命周期是 Spark Application 级别。
-    
 - Spark Application 结束后消失。
-    
 - 不是跨集群共享，也不是持久化表。
-    
 
 ## 1.4 三种 View 的区别
 
@@ -121,7 +115,7 @@ df_sql = spark.sql("""    SELECT *    FROM global_temp.global_view""")
 
 创建 Permanent View：
 
-```
+```SQL
 CREATE OR REPLACE VIEW catalog.schema.orders_view AS
 SELECT *
 FROM catalog.schema.orders;
@@ -129,7 +123,7 @@ FROM catalog.schema.orders;
 
 删除：
 
-```
+```python
 DROP VIEW IF EXISTS catalog.schema.orders_view;
 ```
 
@@ -149,14 +143,6 @@ Q3. Does creating a Temporary View trigger Spark execution?
 
 不会。创建 View 本身通常不会触发数据计算，因为 Spark 使用 Lazy Evaluation。
 
-Q4. Is a Spark View a materialized view?
-
-不是。普通 View 保存查询逻辑，查询时执行。Materialized View 会持久化查询结果。
-
-Q5. Does `spark.sql()` return a DataFrame?
-
-Yes. It returns a Spark DataFrame that can be further transformed using DataFrame APIs.
-
 # Module 2. Spark SQL DDL — Data Definition Language
 
 DDL 用于创建、修改和删除数据库对象。
@@ -164,23 +150,19 @@ DDL 用于创建、修改和删除数据库对象。
 主要包括：
 
 - CREATE
-    
 - ALTER
-    
 - DROP
-    
 - TRUNCATE
-    
 
 ## 2.1 CREATE DATABASE / SCHEMA
 
-```
+```SQL
 CREATE DATABASE IF NOT EXISTS sparkcatalog.raw;
 ```
 
 也可以：
 
-```
+```SQL
 CREATE SCHEMA IF NOT EXISTS sparkcatalog.raw;
 ```
 
@@ -188,7 +170,7 @@ CREATE SCHEMA IF NOT EXISTS sparkcatalog.raw;
 
 查看：
 
-```
+```SQL
 SHOW DATABASES;
 ```
 
@@ -196,7 +178,7 @@ SHOW DATABASES;
 
 创建表：
 
-```
+```SQL
 CREATE TABLE IF NOT EXISTS sparkcatalog.raw.new_table (
     id INT,
     name STRING,
@@ -208,17 +190,13 @@ USING DELTA;
 这里：
 
 - `sparkcatalog`：Catalog。
-    
 - `raw`：Schema / Database。
-    
 - `new_table`：Table。
-    
 - `USING DELTA`：指定数据格式。
-    
 
 也可以指定 Parquet：
 
-```
+```SQL
 CREATE TABLE sparkcatalog.raw.new_table (
     id INT,
     name STRING,
@@ -233,7 +211,7 @@ USING PARQUET;
 
 Managed Table
 
-```
+```SQL
 CREATE TABLE sparkcatalog.raw.orders (
     order_id INT,
     amount DOUBLE
@@ -247,7 +225,7 @@ USING DELTA;
 
 External Table
 
-```
+```SQL
 CREATE TABLE sparkcatalog.raw.orders_external (
     order_id INT,
     amount DOUBLE
@@ -266,7 +244,7 @@ LOCATION 's3://my-bucket/orders/';
 
 插入数据：
 
-```
+```SQL
 INSERT INTO sparkcatalog.raw.new_table
 VALUES
     (1, 'John', 25),
@@ -275,7 +253,7 @@ VALUES
 
 指定列：
 
-```
+```SQL
 INSERT INTO sparkcatalog.raw.new_table (
     id,
     name,
@@ -287,7 +265,7 @@ VALUES
 
 从另一个表插入：
 
-```
+```SQL
 INSERT INTO sparkcatalog.raw.new_table
 SELECT
     id,
@@ -300,7 +278,7 @@ FROM sparkcatalog.raw.source_table;
 
 CTAS 可以直接通过查询结果创建新表。
 
-```
+```SQL
 CREATE TABLE sparkcatalog.raw.high_value_orders
 USING DELTA
 AS
@@ -315,7 +293,7 @@ WHERE amount > 1000;
 
 增加字段：
 
-```
+```SQL
 ALTER TABLE sparkcatalog.raw.orders
 ADD COLUMNS (
     country STRING
@@ -324,20 +302,20 @@ ADD COLUMNS (
 
 修改表名：
 
-```
+```SQL
 ALTER TABLE sparkcatalog.raw.orders
 RENAME TO sparkcatalog.raw.orders_new;
 ```
 
 删除表：
 
-```
+```SQL
 DROP TABLE IF EXISTS sparkcatalog.raw.orders;
 ```
 
 清空表数据但保留表结构：
 
-```
+```SQL
 TRUNCATE TABLE sparkcatalog.raw.orders;
 ```
 
@@ -370,24 +348,20 @@ DML 用于插入、更新、删除和合并数据。
 主要包括：
 
 - INSERT
-    
 - UPDATE
-    
 - DELETE
-    
 - MERGE
-    
 
 ## 3.1 INSERT
 
-```
+```SQL
 INSERT INTO orders
 VALUES (1001, 2001, 500.0);
 ```
 
 ## 3.2 UPDATE
 
-```
+```SQL
 UPDATE orders
 SET amount = 600
 WHERE order_id = 1001;
@@ -397,7 +371,7 @@ WHERE order_id = 1001;
 
 ## 3.3 DELETE
 
-```
+```SQL
 DELETE FROM orders
 WHERE order_id = 1001;
 ```
@@ -406,11 +380,9 @@ WHERE order_id = 1001;
 
 ## 3.4 MERGE / UPSERT
 
-你原来的笔记中 `MARGE` 和 `INSESRT` 是拼写错误。
-
 正确写法：
 
-```
+```SQL
 MERGE INTO target_table AS t
 USING source_table AS s
 ON t.id = s.id
@@ -439,7 +411,7 @@ Compare with Target
 
 也可以指定更新字段：
 
-```
+```SQL
 MERGE INTO customers AS t
 USING updates AS s
 ON t.customer_id = s.customer_id
@@ -464,7 +436,7 @@ WHEN NOT MATCHED THEN
 
 ## 3.5 WHEN NOT MATCHED BY SOURCE
 
-```
+```SQL
 MERGE INTO customers AS t
 USING source_customers AS s
 ON t.customer_id = s.customer_id
@@ -503,12 +475,10 @@ Q4. What happens if the source contains duplicate keys during MERGE?
 
 # Module 4. PARTITION BY — Table Partitioning
 
-你原来的笔记只记录了 `PARTITION BY()`，这里需要区分两个完全不同的概念：
+需要区分两个完全不同的概念：
 
 1. Table Partitioning：物理数据存储分区。
-    
 2. Window Function PARTITION BY：窗口计算分组。
-    
 
 ## 4.1 Table Partitioning
 
@@ -516,7 +486,7 @@ Partitioning 是将数据按照指定字段拆分成不同的存储目录。
 
 例如订单表按照日期分区：
 
-```
+```SQL
 CREATE TABLE orders (
     order_id BIGINT,
     customer_id BIGINT,
@@ -546,7 +516,7 @@ orders/
 
 查询：
 
-```
+```SQL
 SELECT *
 FROM orders
 WHERE order_date = '2026-01-02';
@@ -560,7 +530,7 @@ Spark 可以利用 Partition Pruning，只读取相关日期分区的数据。
 
 不使用分区过滤：
 
-```
+```SQL
 SELECT *
 FROM orders;
 ```
@@ -569,7 +539,7 @@ FROM orders;
 
 使用分区过滤：
 
-```
+```SQL
 SELECT *
 FROM orders
 WHERE order_date BETWEEN '2026-01-01'
@@ -581,13 +551,9 @@ WHERE order_date BETWEEN '2026-01-01'
 注意：
 
 - Partitioning 不是越多越好。
-    
 - 不建议使用 Cardinality 非常高的字段作为分区列，例如 UUID、Transaction ID。
-    
 - 分区太多容易产生 Small Files。
-    
 - 需要结合数据规模、查询模式和文件大小决定分区策略。
-    
 
 ## 4.3 Dynamic Partition Overwrite
 
@@ -595,7 +561,7 @@ Spark SQL 还支持动态分区写入，具体行为取决于写入模式和配�
 
 例如：
 
-```
+```SQL
 INSERT OVERWRITE TABLE orders
 PARTITION (order_date)
 SELECT
@@ -610,7 +576,7 @@ FROM new_orders;
 
 在 Delta Lake 中，通常还可以使用：
 
-```
+```python
 df.write \    .format("delta") \    .mode("overwrite") \    .option(        "replaceWhere",        "order_date = '2026-01-02'"    ) \    .save(path)
 ```
 

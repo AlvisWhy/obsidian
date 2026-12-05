@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Databricks/Databricks Overall.md",
+                "file": "Databricks/SparkSQL.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Databricks Overall"
+              "title": "SparkSQL"
             }
           }
         ]
@@ -106,7 +106,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "Databricks/Databricks Overall.md",
+                "file": "Databricks/SparkSQL.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -197,21 +197,28 @@
   },
   "active": "3924df99a475bcc3",
   "lastOpenFiles": [
-    "Databricks/Pyspark.md",
+    "Shell/shell.md",
+    "interview_coding/dags.md",
+    "interview_coding/OVERVIEW.md",
+    "interview_coding/SQL.md",
+    "Jenkins/Jenkins.md",
+    "SQL/SQL Syntax.md",
+    "2026-11-26.md",
+    "kubernetes.md",
+    "interview_coding/shell.md",
+    "Databricks/SparkSQL.md",
+    "Databricks/Databricks Commands & DBUtils.md",
     "Databricks/Databricks Compute.md",
     "Databricks/Databricks Overall.md",
-    "Databricks/Databricks Asset Bundles (DAB).md",
-    "Databricks/Project setup(x).md",
     "Databricks/SPARK Core Structure.md",
-    "Databricks/Databricks Commands & DBUtils.md",
-    "Databricks/SparkSQL.md",
+    "Databricks/Pyspark.md",
+    "Databricks/Project setup(x).md",
+    "Databricks/Databricks Asset Bundles (DAB).md",
+    "Databricks/Databricks Architecture.md",
     "python basic/python.md",
     "Kafka/kafka.md",
-    "Databricks/Databricks Architecture.md",
     "未命名 1.base",
     "未命名.base",
-    "2026-11-26.md",
-    "Shell/shell.md",
     "未命名 1.canvas",
     "2026-11-23.md",
     "GCP/GCP Data Engineer Services.md",
@@ -219,13 +226,6 @@
     "GCP/GCP IAM and security.md",
     "GCP/GCP Dataflow.md",
     "GSNA_Project/housing intelligence project.md",
-    "Apache Iceberg/Questions.md",
-    "Apache Iceberg/Apache Iceberg.md",
-    "Airflow/Code.md",
-    "Airflow/Architecture.md",
-    "ES/Structure.md",
-    "ES/Search.md",
-    "ES/API.md",
     "dbt",
     "未命名.canvas",
     "Apache Iceberg",

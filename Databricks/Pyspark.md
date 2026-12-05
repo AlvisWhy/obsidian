@@ -2422,56 +2422,66 @@ Source：
 
 首先导入：
 
-```
+```python
 from delta.tables import DeltaTable
 ```
 
 获取目标表：
 
-```
-target = DeltaTable.forPath(    spark,    "/data/delta/customers")
+```python
+target = DeltaTable.forPath(spark, "/data/delta/customers")
 ```
 
 或者：
 
-```
-target = DeltaTable.forName(    spark,    "catalog.schema.customers")
+```python
+target = DeltaTable.forName(spark, "catalog.schema.customers")
 ```
 
 执行 MERGE：
 
+```python
+(target
+	.alias("t")
+	.merge(source_df.alias("s"),"t.customer_id = s.customer_id")
+	.whenMatchedUpdateAll()    
+	.whenNotMatchedInsertAll()    
+	.execute()
+)
 ```
-(    target.alias("t")    .merge(        source_df.alias("s"),        "t.customer_id = s.customer_id"    )    .whenMatchedUpdateAll()    .whenNotMatchedInsertAll()    .execute())
-```
-
-注意你原来的笔记有几个拼写错误：
-
-- `alais` → `alias`
-    
-- `whenNotMathchedInsertAll` → `whenNotMatchedInsertAll`
-    
-- `execture` → `execute`
-    
 
 ## 15.3 Conditional MERGE
 
 如果只想更新部分字段：
 
-```
-(    target.alias("t")    .merge(        source_df.alias("s"),        "t.customer_id = s.customer_id"    )    .whenMatchedUpdate(        set={            "name": "s.name",            "email": "s.email"        }    )    .whenNotMatchedInsert(        values={            "customer_id": "s.customer_id",            "name": "s.name",            "email": "s.email"        }    )    .execute())
+```python
+( target
+	.alias("t")    
+	.merge(source_df.alias("s"), "t.customer_id = s.customer_id")
+	.whenMatchedUpdate(set={ "name": "s.name","email": "s.email" })
+	.whenNotMatchedInsert(
+	values={
+		"customer_id": "s.customer_id","name": "s.name", "email": "s.email"})
+	.execute()
+)
 ```
 
 还可以加条件：
 
-```
-(    target.alias("t")    .merge(        source_df.alias("s"),        "t.customer_id = s.customer_id"    )    .whenMatchedUpdateAll(        condition="s.updated_at > t.updated_at"    )    .whenNotMatchedInsertAll()    .execute())
+```python
+(    
+	target.alias("t")    
+		.merge(source_df.alias("s"), "t.customer_id = s.customer_id")
+		.whenMatchedUpdateAll(condition="s.updated_at > t.updated_at")
+		.whenNotMatchedInsertAll()    
+		.execute())
 ```
 
 这样可以防止旧数据覆盖新数据。
 
 ## 15.4 MERGE SQL
 
-```
+```python
 MERGE INTO customers AS t
 USING updates AS s
 ON t.customer_id = s.customer_id
@@ -2498,7 +2508,7 @@ WHEN NOT MATCHED THEN
 
 这个条件经常用于 Source 和 Target 同步。
 
-```
+```SQL
 MERGE INTO customers AS t
 USING updates AS s
 ON t.customer_id = s.customer_id
@@ -2516,11 +2526,8 @@ WHEN NOT MATCHED BY SOURCE THEN
 含义：
 
 - Matched：Source 和 Target 都存在。
-    
 - Not Matched：Source 有，Target 没有。
-    
 - Not Matched By Source：Target 有，Source 没有。
-    
 
 注意：`WHEN NOT MATCHED BY SOURCE` 会删除 Target 中所有不在 Source 中的匹配范围记录。如果 Source 只是增量数据，而不是完整快照，不能随意使用，否则会误删大量数据。
 
@@ -2532,8 +2539,13 @@ Source Duplicate Keys
 
 建议在 MERGE 前进行 Deduplication：
 
-```
-window_spec = (    Window    .partitionBy("customer_id")    .orderBy(col("updated_at").desc()))source_dedup = (    source_df    .withColumn(        "rn",        row_number().over(window_spec)    )    .filter(col("rn") == 1)    .drop("rn"))
+```python
+window_spec = (    
+	Window    
+	.partitionBy("customer_id")
+	.orderBy(col("updated_at").desc()))
+
+source_dedup = (source_df.withColumn("rn", row_number().over(window_spec))    .filter(col("rn") == 1).drop("rn"))
 ```
 
 NULL Join Keys
@@ -2548,7 +2560,7 @@ t.id = s.id
 
 如果需要 NULL-safe comparison，可以使用：
 
-```
+```python
 col("t.id").eqNullSafe(col("s.id"))
 ```
 
@@ -2575,19 +2587,12 @@ Q4. When would you use WHEN NOT MATCHED BY SOURCE?
 Q5. How would you implement an incremental ETL pipeline using MERGE?
 
 1. Read new source data。
-    
 2. Validate Schema。
-    
 3. Deduplicate source。
-    
 4. Apply transformations。
-    
 5. MERGE into target。
-    
 6. Validate output。
-    
 7. Track pipeline execution。
-    
 
 # Module 16. Delta Lake Time Travel & Restore
 
@@ -2595,24 +2600,18 @@ Q5. How would you implement an incremental ETL pipeline using MERGE?
 
 查询 Delta Table 历史记录：
 
-```
+```SQL
 DESCRIBE HISTORY catalog.schema.orders;
 ```
 
 可以看到：
 
 - Version。
-    
 - Timestamp。
-    
 - Operation。
-    
 - Operation Parameters。
-    
 - User。
-    
 - Metrics。
-    
 
 例如：
 
@@ -2629,7 +2628,7 @@ version | operation
 
 读取指定 Version：
 
-```
+```SQL
 SELECT *
 FROM catalog.schema.orders
 VERSION AS OF 1;
@@ -2637,7 +2636,7 @@ VERSION AS OF 1;
 
 ## 16.3 Time Travel by Timestamp
 
-```
+```SQL
 SELECT *
 FROM catalog.schema.orders
 TIMESTAMP AS OF '2025-01-19T10:00:00';
@@ -2645,15 +2644,15 @@ TIMESTAMP AS OF '2025-01-19T10:00:00';
 
 也可以通过 PySpark：
 
-```
-df = (    spark.read    .format("delta")    .option("versionAsOf", 1)    .load(path))
+```python
+df = ( spark.read.format("delta").option("versionAsOf", 1).load(path))
 ```
 
 ## 16.4 Restore Table
 
 恢复到指定 Version：
 
-```
+```SQL
 RESTORE TABLE catalog.schema.orders
 TO VERSION AS OF 1;
 ```
@@ -2686,7 +2685,7 @@ Restore 不会把当前 Version 直接改成 2，而是创建一个新的 Versio
 
 可以把历史 Version 作为 Source：
 
-```
+```SQL
 MERGE INTO employees AS t
 
 USING (
@@ -2703,19 +2702,17 @@ WHEN MATCHED THEN
 
 ## 16.6 VACUUM
 
-你原来的笔记中还应该增加 VACUUM，因为它与 Time Travel 密切相关。
-
 Delta Lake 默认通过保留旧文件支持历史 Snapshot。
 
 但如果旧文件被 VACUUM 物理删除，对应历史 Version 就可能无法继续读取。
 
-```
+```SQL
 VACUUM catalog.schema.orders;
 ```
 
 指定保留时间：
 
-```
+```SQL
 VACUUM catalog.schema.orders RETAIN 168 HOURS;
 ```
 
@@ -2724,13 +2721,9 @@ VACUUM catalog.schema.orders RETAIN 168 HOURS;
 重要区别：
 
 - Transaction Log 记录历史变化。
-    
 - Parquet 文件保存实际数据。
-    
 - VACUUM 清理不再被当前有效 Snapshot 引用的旧数据文件。
-    
 - 如果历史数据文件已删除，即使历史 Log 还存在，也不一定能够 Time Travel。
-    
 
 注意：不要随意关闭 Delta Lake 的 VACUUM 安全检查。过短的保留时间还可能影响长时间运行的 Reader 和并发操作。
 
@@ -2796,17 +2789,11 @@ Order 3
 在生产环境中，Pipeline 可能遇到：
 
 - Network Failure。
-    
 - Executor Failure。
-    
 - Job Timeout。
-    
 - Driver Failure。
-    
 - Retry。
-    
 - Partial Failure。
-    
 
 如果没有幂等性，重试可能产生重复数据。
 
@@ -2815,16 +2802,14 @@ Order 3
 Delta Lake 可以通过：
 
 - `txnAppId`
-    
 - `txnVersion`
-    
 
 帮助识别重复的写入事务。
 
 例如：
 
-```
-(    df.write    .format("delta")    .mode("append")    .option("txnAppId", "daily_etl")    .option("txnVersion", 20260827)    .save(path))
+```python
+( df.write.format("delta").mode("append").option("txnAppId", "daily_etl")    .option("txnVersion", 20260827).save(path))
 ```
 
 解释：
@@ -2839,15 +2824,10 @@ Delta Lake 可以识别相同 App ID 下已经成功提交过的事务版本，�
 重要注意：
 
 1. 相同逻辑事务重试时，需要使用相同的 `txnAppId` 和 `txnVersion`。
-    
 2. 新的逻辑批次需要新的 `txnVersion`。
-    
 3. `txnVersion` 应按应用程序维护正确的递增顺序。
-    
 4. 事务标识需要在重试过程中持久化，不能每次随机生成。
-    
 5. 这不是所有 Pipeline 级别的 exactly-once 保证，也不能代替业务主键去重。
-    
 
 ## 17.4 Other Idempotency Strategies
 
@@ -2855,8 +2835,12 @@ Delta Lake 可以识别相同 App ID 下已经成功提交过的事务版本，�
 
 使用业务主键进行 Upsert：
 
-```
-(    target.alias("t")    .merge(        source.alias("s"),        "t.order_id = s.order_id"    )    .whenMatchedUpdateAll()    .whenNotMatchedInsertAll()    .execute())
+```python
+(target.alias("t").merge(source.alias("s"), "t.order_id = s.order_id")
+	.whenMatchedUpdateAll()
+	.whenNotMatchedInsertAll()    
+	.execute()
+)
 ```
 
 重复运行相同的 Source，通常不会重复插入同一个 Order ID。
@@ -2865,20 +2849,22 @@ Delta Lake 可以识别相同 App ID 下已经成功提交过的事务版本，�
 
 ### Strategy 2: Overwrite Specific Partition
 
-```
-(    df.write    .format("delta")    .mode("overwrite")    .option(        "replaceWhere",        "order_date = '2026-08-27'"    )    .save(path))
+```python
+(df.write.format("delta").mode("overwrite").option("replaceWhere",        "order_date = '2026-08-27'")    .save(path))
 ```
 
 重复覆盖同一天的数据，可以避免重复 Append。
-
 前提是每次重跑都生成完整且一致的目标日期数据。
 
 ### Strategy 3: Deduplication
 
 根据业务主键和更新时间进行去重。
 
-```
-window_spec = (    Window    .partitionBy("order_id")    .orderBy(col("updated_at").desc()))df = (    df    .withColumn(        "rn",        row_number().over(window_spec)    )    .filter(col("rn") == 1)    .drop("rn"))
+```python
+window_spec = (    
+	Window.partitionBy("order_id").orderBy(col("updated_at").desc()))
+
+df = (df.withColumn( "rn", row_number().over(window_spec)).filter(col("rn") == 1).drop("rn"))
 ```
 
 ## 17.5 Exactly-once vs At-least-once
@@ -2908,17 +2894,9 @@ Q2. Why is idempotency important in ETL pipelines?
 Q3. How can you implement idempotency with Delta Lake?
 
 - MERGE based on business keys.
-    
 - Overwrite specific partitions.
-    
 - Use transaction identifiers.
-    
 - Deduplicate source records.
-    
-
-Q4. What is the difference between at-least-once and exactly-once processing?
-
-解释重试可能造成重复处理，以及端到端 Exactly-once 的要求。
 
 # Module 18. PySpark Pandas API (pyspark.pandas)
 
@@ -2928,7 +2906,7 @@ Q4. What is the difference between at-least-once and exactly-once processing?
 
 以前叫 Koalas，现在主要通过：
 
-```
+```python
 import pyspark.pandas as ps
 ```
 
@@ -2936,44 +2914,44 @@ import pyspark.pandas as ps
 
 例如：
 
-```
+```python
 df = ps.read_csv("/data/orders.csv")
 ```
 
 查看类型：
 
-```
+```python
 df.dtypes
 ```
 
 选择列：
 
-```
+```python
 df[["customer_id", "price"]]
 ```
 
 查看前几行：
 
-```
+```python
 df.head()
 ```
 
 创建新列：
 
-```
-df["total_price"] = (    df["price"] * df["quantity"])
+```python
+df["total_price"] = (df["price"] * df["quantity"])
 ```
 
 筛选：
 
-```
+```python
 df_filtered = df[df["price"] > 10]
 ```
 
 排序：
 
-```
-df_sorted = df.sort_values(    "price",    ascending=False)
+```python
+df_sorted = df.sort_values("price",ascending=False)
 ```
 
 ## 18.2 Pandas vs PySpark DataFrame vs Pandas API on Spark
@@ -2989,7 +2967,6 @@ df_sorted = df.sort_values(    "price",    ascending=False)
 注意：
 
 Pandas API on Spark 不是直接在本地运行的普通 Pandas DataFrame。
-
 另外，`head()`、`to_pandas()` 等操作仍然需要注意数据量，尤其是将数据收集到 Driver 时。
 
 ## 18.3 Interview Questions
@@ -3009,107 +2986,98 @@ Q3. When would you use PySpark DataFrame instead of Pandas API on Spark?
 # Module 19. Spark Performance Optimization
 
 这是荷兰 Data Engineer 面试中非常重要的模块。实际工作中，面试官通常不会只问 API，而是会给你一个运行很慢的 Spark Job，让你解释如何优化。
-
 ## 19.1 Partitioning
 
 Spark 将数据拆分成多个 Partition，每个 Partition 可以分配给一个 Task 处理。
-
 例如：
 
-```
+```python
 df.rdd.getNumPartitions()
 ```
 
 查看 Partition 数量。
 
 ### Repartition
-
-```
+```python
 df_repartition = df.repartition(10)
 ```
 
 按照某个 Key 重新分配：
 
-```
-df_repartition = df.repartition(    10,    col("customer_id"))
+```python
+df_repartition = df.repartition(10, col("customer_id"))
 ```
 
 特点：
 
 - 产生 Shuffle。
-    
 - 可以增加或减少 Partition。
-    
 - 可以按照指定 Key 重新分布数据。
-    
 - 适合需要重新均衡数据的场景。
-    
 
 ### Coalesce
 
-```
+```python
 df_coalesce = df.coalesce(5)
 ```
 
 特点：
 
 - 通常不需要完整 Shuffle。
-    
 - 主要用于减少 Partition。
-    
 - 可能导致 Partition 数据分布不均。
-    
 - 不适合用来增加 Partition。
-    
 
 ## 19.2 Cache vs Persist
 
 如果一个 DataFrame 被多个 Action 重复使用，可以考虑 Cache。
 
-```
+```python
 df.cache()
 ```
 
 等价于：
 
-```
+```python
 df.persist()
 ```
 
 默认 Storage Level：
 
-```
+```SQL
 StorageLevel.MEMORY_AND_DISK_DESER
 ```
 
 也可以指定：
 
-```
-df.persist(    StorageLevel.MEMORY_AND_DISK)
+```python
+df.persist(StorageLevel.MEMORY_AND_DISK)
 ```
 
 使用完之后释放：
 
-```
+```python
 df.unpersist()
 ```
 
 例如：
 
-```
-df = spark.read.parquet("/data/orders")df.cache()df.count()df.filter(    col("amount") > 100).show()df.unpersist()
+```python
+df = spark.read.parquet("/data/orders")
+
+df.cache()
+
+df.count()
+
+df.filter(col("amount") > 100).show()df.unpersist()
 ```
 
 注意：
 
 - `cache()` 本身是 Lazy 的。
-    
 - 数据在后续 Action 中才会被实际计算和缓存。
-    
 - Cache 不是永久存储。
-    
 - 如果 DataFrame 只使用一次，通常没有必要 Cache。
-    
 
 ## 19.3 Catalyst Optimizer
 
@@ -3139,24 +3107,17 @@ Execution
 常见优化：
 
 - Predicate Pushdown。
-    
 - Projection Pruning。
-    
 - Constant Folding。
-    
 - Boolean Simplification。
-    
 - Join Reordering（取决于具体条件和统计信息）。
-    
-
 ### Predicate Pushdown
-
 尽可能在读取数据时过滤，而不是读取全部数据之后才过滤。
 
 例如：
 
-```
-df = (    spark.read    .parquet("/data/orders")    .filter(col("amount") > 100))
+```python
+df = (spark.read.parquet("/data/orders").filter(col("amount") > 100))
 ```
 
 Spark 可以尝试将过滤条件下推到数据源。
@@ -3165,8 +3126,8 @@ Spark 可以尝试将过滤条件下推到数据源。
 
 只读取需要的列。
 
-```
-df = spark.read.parquet(    "/data/orders").select(    "customer_id",    "amount")
+```python
+df = spark.read.parquet("/data/orders").select("customer_id","amount")
 ```
 
 Parquet 支持列式读取，因此可以减少不必要的 I/O。
@@ -3177,8 +3138,8 @@ AQE 是 Spark SQL 的运行时优化机制。
 
 开启：
 
-```
-spark.conf.set(    "spark.sql.adaptive.enabled",    "true")
+```python
+spark.conf.set("spark.sql.adaptive.enabled", "true")
 ```
 
 AQE 可以根据实际运行时统计信息调整 Physical Plan。
@@ -3189,8 +3150,8 @@ AQE 可以根据实际运行时统计信息调整 Physical Plan。
 
 减少 Shuffle 后过多的小 Partition。
 
-```
-spark.conf.set(    "spark.sql.adaptive.coalescePartitions.enabled",    "true")
+```python
+spark.conf.set("spark.sql.adaptive.coalescePartitions.enabled", "true")
 ```
 
 2. Dynamic Join Strategy
@@ -3211,7 +3172,7 @@ Shuffle 是 Spark 性能问题的高频来源。
 
 例如：
 
-```
+```python
 df.groupBy("customer_id").count()
 ```
 
@@ -3241,42 +3202,31 @@ Partition 4: D, D
 Shuffle 可能涉及：
 
 - Serialization。
-    
 - Network Transfer。
-    
 - Disk I/O。
-    
 - Sorting。
-    
 - Memory Pressure。
-    
 
 常见 Shuffle 操作：
 
 - GroupBy。
-    
 - Distinct。
-    
-- OrderBy。
-    
+- OrderBy
 - Repartition。
-    
 - 部分 Join。
-    
 - Window Function。
-    
 
 ## 19.6 Explain Execution Plan
 
 通过 `explain()` 查看执行计划：
 
-```
+```python
 df.explain()
 ```
 
 查看详细信息：
 
-```
+```python
 df.explain("formatted")
 ```
 
@@ -3297,21 +3247,13 @@ df.explain("formatted")
 面试时如果问你如何定位慢任务，可以回答：
 
 1. Check Spark UI。
-    
 2. Identify the slowest Stage。
-    
 3. Inspect Shuffle Read / Write。
-    
 4. Check Task Duration Distribution。
-    
 5. Identify Data Skew。
-    
 6. Inspect Spill to Disk。
-    
 7. Review the Physical Execution Plan。
-    
 8. Optimize Partitioning, Join Strategy and Transformations。
-    
 
 ## 19.7 Data Skew vs Small Files
 
@@ -3332,21 +3274,13 @@ Q1. How would you optimize a slow PySpark job?
 回答顺序：
 
 - Inspect Spark UI.
-    
 - Identify slow stages and tasks.
-    
 - Check Shuffle and Data Skew.
-    
 - Use Predicate Pushdown and Column Pruning.
-    
 - Optimize Join Strategy.
-    
 - Tune Partition Count.
-    
 - Enable AQE.
-    
 - Cache reused DataFrames when appropriate.
-    
 
 Q2. What is the difference between repartition() and coalesce()?
 
@@ -3368,8 +3302,7 @@ Q6. How do you identify data skew in Spark UI?
 
 观察同一 Stage 中 Tasks 的执行时间、Input Size、Shuffle Read 和 Spill 是否差异很大。
 
-# Module 20. Spark Structured Streaming（建议补充）
-
+# Module 20. Spark Structured Streaming
 你的原笔记已经涉及 Watermark，但没有完整覆盖 Streaming。对于荷兰 Data Engineer / Data Platform Engineer，这也是建议准备的知识点。
 
 ## 20.1 Batch vs Streaming
@@ -3387,34 +3320,32 @@ Spark Structured Streaming 默认采用 Micro-batch 执行模型。
 
 例如读取 Kafka：
 
-```
-df = (    spark.readStream    .format("kafka")    .option("kafka.bootstrap.servers", "host:9092")    .option("subscribe", "orders")    .load())
+```python
+df = (spark.readStream    
+	.format("kafka")    
+	.option("kafka.bootstrap.servers", "host:9092")    
+	.option("subscribe", "orders")    
+	.load())
 ```
 
 Kafka 常见字段：
 
 - key
-    
 - value
-    
 - topic
-    
 - partition
-    
 - offset
-    
 - timestamp
-    
 
 ## 20.3 Write Streaming Data
 
-```
-query = (    df.writeStream    .format("delta")    .outputMode("append")    .option("checkpointLocation", "/checkpoint/orders")    .start("/data/delta/orders"))
+```python
+query = ( df.writeStream.format("delta").outputMode("append")    .option("checkpointLocation", "/checkpoint/orders")    .start("/data/delta/orders"))
 ```
 
 等待任务：
 
-```
+```python
 query.awaitTermination()
 ```
 
@@ -3435,86 +3366,32 @@ Checkpoint 用于保存 Streaming Query 的进度和状态信息。
 通常包括：
 
 - Source offsets。
-    
 - Committed batches。
-    
 - Stateful operator state。
-    
 
 作用：
 
 - 支持故障恢复。
-    
 - 记录处理进度。
-    
 - 恢复 Stateful Processing 的状态。
-    
 
 注意：
 
 Checkpoint 不等同于 Delta Transaction Log，两者解决的问题不同。
 
-## 20.6 Event Time vs Processing Time
-
-Event Time
-
-事件在源系统实际发生的时间。
-
-Processing Time
-
-Spark 实际处理事件的时间。
-
-例如：
-
-```
-Order Created: 10:00
-Kafka Received: 10:05
-Spark Processed: 10:10
-```
-
-- Event Time = 10:00
-    
-- Processing Time = 10:10
-    
-
-Event Time 对于处理 Late-arriving Data 非常重要。
-
-## 20.7 Watermark
-
-```
-df = (    df    .withWatermark(        "event_time",        "10 minutes"    )    .groupBy(        window(            col("event_time"),            "5 minutes"        )    )    .count())
-```
-
-假设：
-
-- Window Duration = 5 minutes。
-    
-- Watermark Delay = 10 minutes。
-    
-
-Watermark 允许一定程度的 Late-arriving Data，并帮助清理不再需要的 State。
-
-## 20.8 Interview Questions
+## 20.6 Interview Questions
 
 Q1. What is the difference between Event Time and Processing Time?
 
 事件发生时间与系统实际处理时间。
 
-Q2. What is Checkpointing in Structured Streaming?
+Q2. TXN log and Checkpointing in Structured Streaming?
 
-用于保存处理进度和状态，以便失败后恢复。
+The streaming checkpoint can lag behind the Delta transaction log.
 
-Q3. What is Watermark?
+For example, a micro-batch may successfully commit data to the Delta table, but the Spark driver crashes before recording the batch completion in the checkpoint.
 
-用于管理 Late-arriving Data，并控制 State Retention。
-
-Q4. What is the difference between Append, Update and Complete output modes?
-
-解释输出新增记录、变化记录和完整结果表的区别。
-
-Q5. How do you achieve fault tolerance in Structured Streaming?
-
-使用 Checkpoint、可恢复的 Source、可靠 Sink，以及适当的幂等写入策略。
+When the query restarts, Spark may reprocess that micro-batch. The Delta streaming sink uses transaction identifiers to provide idempotent writes and prevent duplicate commits.
 
 # Module 21. 生产环境 Data Engineering 场景题
 
@@ -3581,19 +3458,12 @@ Data Quality Checks
 关键知识：
 
 - Watermark / Last Processed Timestamp。
-    
 - CDC。
-    
 - MERGE。
-    
 - Idempotency。
-    
 - Checkpoint。
-    
 - Retry。
-    
 - Schema Evolution。
-    
 
 ## Scenario 3. How would you handle duplicate and late-arriving records?
 
@@ -3610,7 +3480,6 @@ Data Quality Checks
 5. Use Delta MERGE for incremental updates.
     
 6. Ensure retry operations are idempotent.
-    
 
 ## Scenario 4. A Spark Job is suddenly running much slower. How would you investigate?
 
@@ -3643,46 +3512,30 @@ Salting / AQE         Partition Tuning
 还要检查：
 
 - Executor Memory。
-    
 - GC Time。
-    
 - Disk Spill。
-    
 - Input Size。
-    
 - Shuffle Read / Write。
-    
 - Failed Tasks。
-    
 - File Count。
-    
 
 ## Scenario 5. How would you design a reliable data pipeline?
 
 回答思路：
 
 1. Use orchestration tools such as Airflow.
-    
 2. Make each pipeline task idempotent.
-    
 3. Implement retries with appropriate limits.
-    
 4. Use Delta Lake for transactional writes.
-    
 5. Implement schema validation.
-    
 6. Add data quality checks.
-    
 7. Monitor job execution and data freshness.
-    
 8. Implement logging and alerting.
-    
 9. Maintain audit metadata and lineage.
-    
 
 # Module 22. 面试复习优先级
 
-如果目标是荷兰 Junior / Mid-level Data Engineer，我建议按下面的优先级准备，而不是平均分配时间。
+如果目标是荷兰 Junior / Mid-level Data Engineer，我建议按下面的优先级准备。
 
 ## 第一优先级：必须掌握
 
@@ -3748,39 +3601,6 @@ Salting / AQE         Partition Tuning
     
 26. File Read / Write Options
     
-
-# Module 23. 你原始笔记中的重要错误汇总
-
-下面这些代码问题建议单独记下来，避免面试时写错。
-
-|原始写法|正确写法|
-|---|---|
-|`inferShcema`|`inferSchema`|
-|`df.shema`|`df.schema` 或 `df.printSchema()`|
-|`StructType` 导入路径|`pyspark.sql.types`|
-|`properities`|`properties`|
-|`date_diff()`|`datediff()`|
-|`rowBetween()`|`rowsBetween()`|
-|`Wondow`|`Window`|
-|`arppox_conunt_distinct`|`approx_count_distinct`|
-|`conuntDistinct`|`countDistinct`|
-|`alais()`|`alias()`|
-|`execture()`|`execute()`|
-|`whenMatchedUpdateAll`|正确 API|
-|`whenNotMathchedInsertAll`|`whenNotMatchedInsertAll`|
-|`pathGlobalFilter`|`pathGlobFilter`|
-|`udf(returnType=...)`|需要正确指定返回类型|
-|`concat_ws()`|分隔符与各列分别传入|
-
-另外三个特别重要的概念纠正：
-
-1. `dropDuplicates()` 不等于保留最新记录。 必须使用 Window Function 明确排序。
-    
-2. Broadcast Join 不代表所有 Join 都没有 Shuffle。 它主要避免大表之间的 Shuffle。
-    
-3. Delta Transaction Log 不等于完整数据备份。 VACUUM 删除旧文件后，历史数据可能无法恢复。
-    
-
 # 最后：建议掌握的英文面试表达
 
 面试时，不仅要知道 API，还要能够解释为什么使用它。

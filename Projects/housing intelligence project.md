@@ -1,9 +1,7 @@
 ```SQL
   
 
-WITH communities AS (
-
-  
+WITH communities AS ( 
 
 SELECT *
 

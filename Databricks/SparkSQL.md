@@ -577,14 +577,18 @@ FROM new_orders;
 在 Delta Lake 中，通常还可以使用：
 
 ```python
-df.write \    .format("delta") \    .mode("overwrite") \    .option(        "replaceWhere",        "order_date = '2026-01-02'"    ) \    .save(path)
+df.write \    
+	.format("delta") \    
+	.mode("overwrite") \    
+	.option( "replaceWhere", "order_date = '2026-01-02'" ) \    
+	.save(path)
 ```
 
 ## 4.4 Window PARTITION BY
 
 这是另一种用法：
 
-```
+```SQL
 SELECT
     customer_id,
     order_id,
@@ -607,14 +611,6 @@ Q2. What factors should you consider when choosing partition columns?
 
 查询频率、Cardinality、数据量、数据分布和文件大小。
 
-Q3. What is the difference between table partitioning and window partitioning?
-
-一个影响物理数据存储和读取，一个用于窗口函数计算。
-
-Q4. What happens if you partition a table by a high-cardinality column?
-
-可能产生大量小文件和目录，增加 Metadata 管理和文件读取开销。
-
 # Module 5. CTE、Subquery 和 CASE WHEN
 
 ## 5.1 Common Table Expression (CTE)
@@ -623,7 +619,7 @@ CTE 使用 `WITH` 定义临时查询结果，方便拆分复杂 SQL。
 
 正确写法：
 
-```
+```SQL
 WITH inner_query AS (
     SELECT
         *,
@@ -640,7 +636,7 @@ FROM inner_query;
 
 多个 CTE：
 
-```
+```SQL
 WITH order_summary AS (
     SELECT
         customer_id,
@@ -662,13 +658,9 @@ FROM high_value_customers;
 优点：
 
 - 提高 SQL 可读性。
-    
 - 将复杂逻辑拆分为多个步骤。
-    
 - 避免重复书写相同的子查询。
-    
 - 方便维护和调试。
-    
 
 注意：CTE 不一定会物化成物理临时表，Spark 优化器可以对其进行优化和展开。
 
@@ -680,7 +672,7 @@ Scalar Subquery
 
 返回一个值：
 
-```
+```SQL
 SELECT *
 FROM orders
 WHERE amount > (
@@ -691,7 +683,7 @@ WHERE amount > (
 
 IN Subquery
 
-```
+```SQL
 SELECT *
 FROM orders
 WHERE customer_id IN (
@@ -703,7 +695,7 @@ WHERE customer_id IN (
 
 EXISTS Subquery
 
-```
+```SQL
 SELECT *
 FROM customers c
 WHERE EXISTS (
@@ -715,7 +707,7 @@ WHERE EXISTS (
 
 NOT EXISTS
 
-```
+```SQL
 SELECT *
 FROM customers c
 WHERE NOT EXISTS (
@@ -729,7 +721,7 @@ EXISTS 通常用于检查是否存在满足条件的记录，不需要返回具�
 
 ## 5.3 CASE WHEN
 
-```
+```SQL
 SELECT
     order_id,
     amount,
@@ -746,7 +738,7 @@ FROM orders;
 
 也可以使用：
 
-```
+```SQL
 CASE
     WHEN condition THEN result
     ELSE default_result
@@ -778,19 +770,12 @@ Q4. What is the difference between EXISTS and IN?
 包括：
 
 - DECLARE
-    
 - SET
-    
 - IF / ELSEIF / ELSE
-    
 - FOR
-    
 - WHILE
-    
 - LEAVE
-    
 - ITERATE
-    
 
 注意：SQL Scripting 并不是所有 Apache Spark 版本或 SQL 执行环境都支持。实际使用前需要确认 Spark / Databricks Runtime 版本及执行环境。
 
@@ -798,7 +783,7 @@ Q4. What is the difference between EXISTS and IN?
 
 定义变量：
 
-```
+```SQL
 BEGIN
     DECLARE total INT DEFAULT 0;
 
@@ -812,11 +797,7 @@ END;
 
 ## 6.2 IF / ELSEIF / ELSE
 
-你的原始代码中 `DECLARE` 拼写错误，而且 `VALUES()` 不应该作为变量赋值的替代方式。
-
-修正：
-
-```
+```SQL
 BEGIN
     DECLARE choice DOUBLE DEFAULT 2.9;
     DECLARE result STRING;
@@ -836,34 +817,11 @@ BEGIN
 END;
 ```
 
-逻辑：
-
-```
-choice
-   |
-   v
-choice < 2 ?
-   |
-   | Yes --> result = '111'
-   |
-   No
-   |
-   v
-choice < 3 ?
-   |
-   | Yes --> result = '222'
-   |
-   No
-   |
-   v
-result = 'NO'
-```
-
 ## 6.3 FOR Loop
 
 使用 FOR 遍历查询结果：
 
-```
+```SQl
 BEGIN
     DECLARE total INT DEFAULT 0;
 
@@ -890,25 +848,14 @@ END;
 这里：
 
 - `FOR`：遍历查询返回的记录。
-    
 - `LEAVE`：退出循环。
-    
 - `ITERATE`：跳过当前循环，进入下一次循环。
-    
 - `SET`：修改变量。
-    
 
 这个例子只累加 1 到 9 之间的奇数。
-
-结果：
-
-```
-25
-```
-
 ## 6.4 WHILE Loop
 
-```
+```sql
 BEGIN
     DECLARE counter INT DEFAULT 1;
 
@@ -955,79 +902,60 @@ Q3. When would you use SQL Scripting instead of PySpark?
 
 ## 7.1 DESCRIBE DATABASE
 
-```
+```SQL
 DESCRIBE DATABASE sparkcatalog.raw;
 ```
 
 查看详细信息：
 
-```
+```SQL
 DESCRIBE DATABASE EXTENDED sparkcatalog.raw;
 ```
 
 可以查看：
 
 - Database / Schema Name。
-    
 - Location。
-    
 - Description。
-    
 - Owner 等 Metadata。
-    
 
 ## 7.2 DESCRIBE TABLE
 
-```
+```SQL
 DESCRIBE TABLE sparkcatalog.raw.orders;
 ```
 
 查看完整信息：
 
-```
+```SQL
 DESCRIBE TABLE EXTENDED sparkcatalog.raw.orders;
-```
-
-查看列信息：
-
-```
-DESCRIBE TABLE EXTENDED
-sparkcatalog.raw.orders;
 ```
 
 对于 Delta Table，也可以：
 
-```
+```SQL
 DESCRIBE DETAIL sparkcatalog.raw.orders;
 ```
 
 它可以提供：
 
 - Format。
-    
 - Location。
-    
 - Number of Files。
-    
 - Size in Bytes。
-    
 - Partition Columns。
-    
 - Table Properties。
-    
 
 ## 7.3 DESCRIBE QUERY vs EXPLAIN
 
-你的笔记记录了：
-
-```
+```SQL
 DESCRIBE QUERY
 SELECT * FROM orders;
 ```
 
 不过，日常分析 Spark SQL 查询计划时，更推荐使用：
 
-```
+```SQL
 EXPLAIN
 SELECT *
 FROM orders
@@ -1036,7 +964,7 @@ WHERE amount > 100;
 
 查看详细执行计划：
 
-```
+```SQL
 EXPLAIN FORMATTED
 SELECT *
 FROM orders
@@ -1046,13 +974,9 @@ WHERE amount > 100;
 常见信息：
 
 - Parsed Logical Plan。
-    
 - Analyzed Logical Plan。
-    
 - Optimized Logical Plan。
-    
 - Physical Plan。
-    
 
 `DESCRIBE QUERY` 的可用性和具体语法取决于 SQL 引擎版本，不要与 `EXPLAIN` 混为一谈。
 
@@ -1060,40 +984,67 @@ WHERE amount > 100;
 
 查看 Catalog：
 
-```
+```SQL
 SHOW CATALOGS;
 ```
 
 查看 Database / Schema：
 
-```
+```SQL
 SHOW DATABASES;
 SHOW SCHEMAS IN sparkcatalog;
 ```
 
 查看 Tables：
 
-```
+```SQL
 SHOW TABLES IN sparkcatalog.raw;
 ```
 
 查看 Table Properties：
 
-```
+```SQL
 SHOW TBLPROPERTIES sparkcatalog.raw.orders;
 ```
 
 查看分区：
 
-```
+```SQL
 SHOW PARTITIONS sparkcatalog.raw.orders;
 ```
 
 注意：`SHOW PARTITIONS` 主要适用于支持物理分区管理的表，不是所有表格式都支持。
 
+Row Tracking：
+
+```SQL
+ALTER TABLE customers
+SET TBLPROPERTIES (
+  'delta.enableRowTracking' = 'true'
+);
+```
+
+Delta Lake 会为每一行维护内部 metadata：
+
+- Row ID：逻辑行身份标识。
+- Row Commit Version：该行最近一次修改对应的 Delta Version。
+
+可以看到每次更改的row
+```SQL
+SELECT *
+FROM (
+    SELECT
+        *,
+        _metadata.row_id AS row_id,
+        _metadata.row_commit_version AS row_version
+    FROM customers
+)
+WHERE row_version > 10;
+```
+
 ## 7.5 REFRESH TABLE
 
-```
+```SQl
 REFRESH TABLE sparkcatalog.raw.orders;
 ```
 
@@ -1151,7 +1102,7 @@ Aggregate Functions 用于对多条记录进行聚合计算。
 
 将多行数据聚合成一个 Array。
 
-```
+```SQL
 SELECT
     order_id,
     ARRAY_AGG(customer_id) AS customers
@@ -1163,12 +1114,12 @@ GROUP BY order_id;
 
 原始数据：
 
-|order_id|customer_id|
-|---|---|
-|1|A|
-|1|B|
-|1|C|
-|2|A|
+| order_id | customer_id |
+| -------- | ----------- |
+| 1        | A           |
+| 1        | B           |
+| 1        | C           |
+| 2        | A           |
 
 结果：
 
@@ -1179,13 +1130,14 @@ GROUP BY order_id;
 
 与 PySpark DataFrame API 对应：
 
-```
-df.groupBy("order_id").agg(    array_agg("customer_id").alias("customers"))
+```python
+df.groupBy("order_id")
+.agg(array_agg("customer_id").alias("customers"))
 ```
 
 也可以使用：
 
-```
+```SQL
 SELECT
     order_id,
     COLLECT_LIST(customer_id)
@@ -1196,19 +1148,15 @@ GROUP BY order_id;
 注意：
 
 - `COLLECT_LIST` 保留重复值。
-    
 - `COLLECT_SET` 去除重复值。
-    
 - `ARRAY_AGG` 可以作为收集数组的聚合函数。
-    
 - 不指定排序时，不应假设 Array 中元素具有固定顺序。
-    
 
 ## 8.2 CORR
 
 计算两个数值字段之间的 Pearson Correlation Coefficient。
 
-```
+```SQL
 SELECT
     CORR(price, quantity) AS correlation
 FROM orders;
@@ -1224,13 +1172,11 @@ FROM orders;
 |0|线性相关性为零|
 |-1|完全负相关|
 
-注意：你原来写的 `corr(price, customer)` 如果 customer 是字符串类型，就不适合作为相关系数的输入。应该选择两个数值字段。
-
 ## 8.3 COUNT DISTINCT vs APPROX_COUNT_DISTINCT
 
 精确去重：
 
-```
+```SQL
 SELECT
     COUNT(DISTINCT customer_id)
 FROM orders;
@@ -1238,7 +1184,7 @@ FROM orders;
 
 近似去重：
 
-```
+```SQL
 SELECT
     APPROX_COUNT_DISTINCT(customer_id)
 FROM orders;
@@ -1257,7 +1203,7 @@ FROM orders;
 
 还可以设置相对标准误差：
 
-```
+```SQL
 SELECT
     APPROX_COUNT_DISTINCT(
         customer_id,
@@ -1293,17 +1239,14 @@ Q4. What does CORR calculate?
 Spark SQL 常见复杂数据类型：
 
 - ARRAY：数组。
-    
 - STRUCT：结构体。
-    
 - MAP：键值映射。
-    
 
 ## 9.1 STRUCT
 
 STRUCT 可以将多个字段组合成一个结构化对象。
 
-```
+```SQL
 SELECT STRUCT(
     1,
     2,
@@ -1314,7 +1257,7 @@ SELECT STRUCT(
 
 可以给字段命名：
 
-```
+```SQL
 SELECT NAMED_STRUCT(
     'id', 1,
     'name', 'John',
@@ -1334,14 +1277,14 @@ customer
 
 访问字段：
 
-```
+```SQL
 SELECT customer.name
 FROM customers;
 ```
 
 也可以：
 
-```
+```SQL
 SELECT customer['name']
 FROM customers;
 ```
@@ -1352,7 +1295,7 @@ MAP 是 Key-Value 数据结构。
 
 创建：
 
-```
+```SQL
 SELECT MAP(
     'a', 1,
     'b', 2,
@@ -1362,7 +1305,7 @@ SELECT MAP(
 
 结果：
 
-```
+```json
 {
     "a": 1,
     "b": 2,
@@ -1372,7 +1315,7 @@ SELECT MAP(
 
 访问 Value：
 
-```
+```SQL
 SELECT my_map['a']
 FROM orders;
 ```
@@ -1385,7 +1328,7 @@ FROM orders;
 
 提取所有 Keys：
 
-```
+```SQL
 SELECT MAP_KEYS(
     MAP('a', 1, 'b', 2, 'c', 3)
 );
@@ -1399,7 +1342,7 @@ SELECT MAP_KEYS(
 
 提取所有 Values：
 
-```
+```SQL
 SELECT MAP_VALUES(
     MAP('a', 1, 'b', 2, 'c', 3)
 );
@@ -1421,10 +1364,9 @@ SELECT MAP_VALUES(
 |Use Case|固定 JSON Schema|动态 Key-Value|
 
 例如：
-
 STRUCT：
 
-```
+```json
 {
   "customer_id": 1001,
   "name": "John",
@@ -1434,7 +1376,7 @@ STRUCT：
 
 MAP：
 
-```
+```json
 {
   "attribute_1": "A",
   "attribute_2": "B",
@@ -1446,7 +1388,7 @@ MAP：
 
 假设 JSON：
 
-```
+```json
 {
   "order_id": 1001,
   "customer": {
@@ -1497,9 +1439,8 @@ Q4. How do you flatten nested JSON data?
 
 ## 10.1 Current Date & Timestamp
 
-```
+```SQL
 SELECT CURRENT_DATE();
-
 SELECT CURRENT_TIMESTAMP();
 ```
 
@@ -1514,7 +1455,7 @@ SELECT CURRENT_TIMESTAMP();
 
 增加月份：
 
-```
+```SQL
 SELECT ADD_MONTHS(
     CURRENT_DATE(),
     1
@@ -1523,7 +1464,7 @@ SELECT ADD_MONTHS(
 
 减少月份：
 
-```
+```SQL
 SELECT ADD_MONTHS(
     CURRENT_DATE(),
     -1
@@ -1532,7 +1473,7 @@ SELECT ADD_MONTHS(
 
 增加天数：
 
-```
+```SQL
 SELECT DATE_ADD(
     CURRENT_DATE(),
     7
@@ -1541,7 +1482,7 @@ SELECT DATE_ADD(
 
 减少天数：
 
-```
+```SQL
 SELECT DATE_SUB(
     CURRENT_DATE(),
     7
@@ -1552,7 +1493,7 @@ SELECT DATE_SUB(
 
 ## 10.3 Date Difference
 
-```
+```SQL
 SELECT DATEDIFF(
     '2026-11-08',
     '2026-11-01'
@@ -1569,7 +1510,7 @@ SELECT DATEDIFF(
 
 ## 10.4 Date Formatting
 
-```
+```SQL
 SELECT DATE_FORMAT(
     CURRENT_TIMESTAMP(),
     'yyyyMMdd'
@@ -1585,17 +1526,11 @@ SELECT DATE_FORMAT(
 注意：
 
 - `yyyy`：四位年份。
-    
 - `MM`：月份。
-    
 - `dd`：日期。
-    
 - `HH`：24 小时制小时。
-    
 - `mm`：分钟。
-    
 - `ss`：秒。
-    
 
 不要混淆 `MM` 和 `mm`。
 
@@ -1603,7 +1538,7 @@ SELECT DATE_FORMAT(
 
 提取年份：
 
-```
+```SQL
 SELECT EXTRACT(
     YEAR FROM CURRENT_TIMESTAMP()
 );
@@ -1611,7 +1546,7 @@ SELECT EXTRACT(
 
 提取月份：
 
-```
+```SQL
 SELECT EXTRACT(
     MONTH FROM CURRENT_TIMESTAMP()
 );
@@ -1619,7 +1554,7 @@ SELECT EXTRACT(
 
 提取一年中的第几天：
 
-```
+```SQL
 SELECT DAYOFYEAR(
     CURRENT_TIMESTAMP()
 );
@@ -1627,7 +1562,7 @@ SELECT DAYOFYEAR(
 
 也可以：
 
-```
+```SQL
 SELECT EXTRACT(
     DOY FROM CURRENT_TIMESTAMP()
 );
@@ -1637,7 +1572,7 @@ SELECT EXTRACT(
 
 UNIX_TIMESTAMP：
 
-```
+```SQL
 SELECT UNIX_TIMESTAMP();
 ```
 
@@ -1645,7 +1580,7 @@ SELECT UNIX_TIMESTAMP();
 
 FROM_UNIXTIME：
 
-```
+```SQL
 SELECT FROM_UNIXTIME(0);
 ```
 
@@ -1661,18 +1596,7 @@ Unix Epoch：
 
 ## 10.7 Timezone Conversion
 
-你的原始笔记：
-
-```
-SELECT CONVERT_TIMEZONE(
-    "America/Los_Angeles",
-    CURRENT_TIMESTAMP()
-);
-```
-
-这个函数的参数需要根据源时间类型和目标时区来理解。较新的 Spark SQL / Databricks 环境可以使用：
-
-```
+```SQL
 SELECT CONVERT_TIMEZONE(
     'UTC',
     'Europe/Amsterdam',
@@ -1684,7 +1608,7 @@ SELECT CONVERT_TIMEZONE(
 
 另外：
 
-```
+```SQL
 SET TIME ZONE 'Europe/Amsterdam';
 ```
 
@@ -1693,13 +1617,9 @@ SET TIME ZONE 'Europe/Amsterdam';
 特别注意：
 
 - `TIMESTAMP` 通常表示时间线上的一个时间点。
-    
 - `TIMESTAMP_NTZ` 表示不带时区语义的本地日期时间。
-    
 - 时区转换要先确认源时间的时区语义。
-    
 - 夏令时 DST 可能导致某些本地时间不存在或出现歧义。
-    
 
 ## 10.8 Interview Questions
 
@@ -1725,13 +1645,11 @@ Q5. What is the difference between TIMESTAMP and TIMESTAMP_NTZ?
 
 # Module 11. Window Functions — LAG, LEAD, NTILE
 
-你之前的 PySpark 笔记已经涉及 ROW_NUMBER、RANK、DENSE_RANK 和累计求和。这里补充 SQL 写法。
-
 ## 11.1 LAG
 
 LAG 用来读取当前行之前的记录。
 
-```
+```SQL
 SELECT
     order_id,
     order_date,
@@ -1743,25 +1661,23 @@ FROM orders;
 
 参数：
 
-```
+```SQL
 LAG(column, offset, default_value)
 ```
 
 例如：
 
-```
+```SQL
 LAG(amount, 1, 0)
 ```
 
 表示读取上一行的 amount，如果没有上一行，则返回 0。
 
-注意：Default Value 必须与目标字段类型兼容。你原来的 `LAG(order_date, 1, 'NA')` 如果 order_date 是 DATE 类型，就不合适。
-
 ## 11.2 LEAD
 
 LEAD 用来读取当前行之后的记录。
 
-```
+```SQL
 SELECT
     order_id,
     order_date,
@@ -1773,7 +1689,7 @@ FROM orders;
 
 ## 11.3 LAG Use Case — Calculate Previous Order Gap
 
-```
+```SQL
 WITH order_history AS (
     SELECT
         customer_id,
@@ -1802,7 +1718,7 @@ FROM order_history;
 
 NTILE 将记录按照排序结果划分成 N 个尽可能均匀的组。
 
-```
+```SQL
 SELECT
     customer_id,
     amount,
@@ -1822,17 +1738,9 @@ Group 3: Bottom 1/3
 
 如果每组无法平均分配，前面的组会优先获得额外记录。
 
-你的原始代码：
+如果目的是按金额划分每个状态下的客户层级，应写：
 
-```
-NTILE(3) OVER (
-    PARTITION BY order_status
-)
-```
-
-还缺少 `ORDER BY`。如果目的是按金额划分每个状态下的客户层级，应写：
-
-```
+```SQL
 NTILE(3) OVER (
     PARTITION BY order_status
     ORDER BY amount DESC
@@ -1883,7 +1791,7 @@ Array 是 Spark SQL 处理 JSON、Nested Data 和复杂数据结构的重要类�
 
 ## 12.1 Create Array
 
-```
+```SQL
 SELECT ARRAY(1, 2, 3);
 ```
 
@@ -1891,7 +1799,7 @@ SELECT ARRAY(1, 2, 3);
 
 在 Array 尾部增加元素：
 
-```
+```SQL
 SELECT ARRAY_APPEND(
     ARRAY(1, 2, 3),
     9
@@ -1908,7 +1816,7 @@ SELECT ARRAY_APPEND(
 
 删除重复元素：
 
-```
+```SQL
 SELECT ARRAY_DISTINCT(
     ARRAY(1, 2, 3, 3)
 );
@@ -1924,7 +1832,7 @@ SELECT ARRAY_DISTINCT(
 
 删除 Array 中的 NULL：
 
-```
+```SQL
 SELECT ARRAY_COMPACT(
     ARRAY(1, 2, NULL, 3, NULL)
 );
@@ -1940,7 +1848,7 @@ SELECT ARRAY_COMPACT(
 
 判断 Array 是否包含指定值：
 
-```
+```SQL
 SELECT ARRAY_CONTAINS(
     ARRAY(1, 2, 3),
     2
@@ -1957,7 +1865,7 @@ TRUE
 
 在指定位置插入元素：
 
-```
+```SQL
 SELECT ARRAY_INSERT(
     ARRAY(1, 2, 3),
     1,
@@ -1977,7 +1885,7 @@ SELECT ARRAY_INSERT(
 
 查找元素的位置：
 
-```
+```SQL
 SELECT ARRAY_POSITION(
     ARRAY(1, 2, 3),
     2
@@ -1996,7 +1904,7 @@ SELECT ARRAY_POSITION(
 
 建议额外记住：
 
-```
+```SQL
 -- Array length
 SELECT SIZE(ARRAY(1, 2, 3));
 
@@ -2041,24 +1949,22 @@ Q4. How would you flatten nested arrays?
 
 # Module 13. Spark SQL Configuration & Performance Tuning
 
-你记录的这一部分很重要，但原始笔记缺少完整的配置名称和作用。
-
 Spark SQL 配置通常通过：
 
-```
+```python
 spark.conf.set("spark.sql.shuffle.partitions", "200")
 ```
 
 或者 SQL：
 
-```
+```SQL
 SET spark.sql.shuffle.partitions = 200;
 ```
 
 查看：
 
-```
-SET spark.sql.shuffle.partitions;
+```SQL
+SELECT spark.sql.shuffle.partitions;
 ```
 
 ## 13.1 Partition Configurations
@@ -2074,44 +1980,34 @@ SET spark.sql.shuffle.partitions;
 
 默认通常是 200。
 
-```
-spark.conf.set(    "spark.sql.shuffle.partitions",    "100")
+```python
+spark.conf.set("spark.sql.shuffle.partitions", "100")
 ```
 
 主要影响：
 
 - GroupBy。
-    
 - Join。
-    
 - Distinct。
-    
 - Window 等涉及 Shuffle 的操作。
-    
 
 例如：
 
-```
+```python
 df.groupBy("customer_id").count()
 ```
 
 如果 Shuffle Partition 太少：
 
 - 每个 Partition 数据量过大。
-    
 - Task 可能执行时间较长。
-    
 - 容易出现 Memory Pressure。
-    
 
 如果 Partition 太多：
 
 - Task 数量过多。
-    
 - Task Scheduling Overhead 增加。
-    
 - 可能产生大量小文件。
-    
 
 注意：AQE 开启时，Spark 可以根据运行时统计信息合并 Shuffle Partitions，因此不能只看初始配置判断最终 Partition 数量。
 
@@ -2119,8 +2015,8 @@ df.groupBy("customer_id").count()
 
 ### autoBroadcastJoinThreshold
 
-```
-spark.conf.set(    "spark.sql.autoBroadcastJoinThreshold",    "10485760")
+```python
+spark.conf.set("spark.sql.autoBroadcastJoinThreshold", "10485760")
 ```
 
 默认通常是 10MB。
@@ -2129,7 +2025,7 @@ spark.conf.set(    "spark.sql.autoBroadcastJoinThreshold",    "10485760")
 
 例如：
 
-```
+```SQL
 SELECT *
 FROM orders o
 JOIN customers c
@@ -2140,7 +2036,7 @@ ON o.customer_id = c.customer_id;
 
 也可以手动指定：
 
-```
+```SQL
 SELECT /*+ BROADCAST(c) */
     o.*,
     c.customer_name
@@ -2151,7 +2047,7 @@ ON o.customer_id = c.customer_id;
 
 ### broadcastTimeout
 
-```
+```SQL
 spark.conf.set(    "spark.sql.broadcastTimeout",    "300")
 ```
 
@@ -2163,24 +2059,22 @@ spark.conf.set(    "spark.sql.broadcastTimeout",    "300")
 
 正确的配置名称：
 
-```
-spark.conf.set(    "spark.sql.adaptive.enabled",    "true")
+```python
+spark.conf.set( "spark.sql.adaptive.enabled", "true")
 ```
 
 相关配置：
 
-```
-spark.conf.set(    "spark.sql.adaptive.coalescePartitions.enabled",    "true")spark.conf.set(    "spark.sql.adaptive.skewJoin.enabled",    "true")
+```python
+spark.conf.set(    "spark.sql.adaptive.coalescePartitions.enabled",    "true")
+spark.conf.set(    "spark.sql.adaptive.skewJoin.enabled",    "true")
 ```
 
 主要能力：
 
 1. Dynamic Partition Coalescing。
-    
 2. Dynamic Join Strategy Optimization。
-    
 3. Skew Join Optimization。
-    
 
 ## 13.4 Other Important Configurations
 
@@ -2194,8 +2088,6 @@ spark.conf.set(    "spark.sql.adaptive.coalescePartitions.enabled",    "true")sp
 |`spark.sql.session.timeZone`|Session 时区|
 |`spark.sql.caseSensitive`|SQL 字段名大小写敏感性|
 |`spark.sql.files.maxPartitionBytes`|文件读取时每个 Partition 的目标最大字节数|
-
-注意：不同 Spark 版本和 Databricks Runtime 可能有不同的默认值或配置支持情况。
 
 ## 13.5 Interview Questions
 
@@ -2227,19 +2119,20 @@ Q5. What is the relationship between AQE and shuffle partitions?
 
 定义 Python Function：
 
-```
-def my_upper_function(option: str) -> str:    return option.upper()
+```python
+def my_upper_function(option: str) -> str:    
+return option.upper()
 ```
 
 注册：
 
-```
-spark.udf.register(    "my_upper",    my_upper_function)
+```python
+spark.udf.register("my_upper", my_upper_function)
 ```
 
 SQL 中使用：
 
-```
+```SQL
 SELECT
     my_upper(customer_name)
 FROM customers;
@@ -2247,8 +2140,9 @@ FROM customers;
 
 也可以：
 
-```
-df = spark.sql("""    SELECT        my_upper(customer_name) AS customer_name    FROM customers""")
+```python
+df = spark.sql(""" 
+	SELECT my_upper(customer_name) AS customer_name FROM customers""")
 ```
 
 ## 14.2 SQL UDF
@@ -2257,7 +2151,7 @@ df = spark.sql("""    SELECT        my_upper(customer_name) AS customer_name    
 
 可以直接创建 SQL Function：
 
-```
+```SQl
 CREATE OR REPLACE TEMPORARY FUNCTION my_upper(x STRING)
 RETURNS STRING
 RETURN UPPER(x);
@@ -2265,13 +2159,13 @@ RETURN UPPER(x);
 
 使用：
 
-```
+```SQl
 SELECT my_upper('john');
 ```
 
 也可以创建持久化 Function（需要 Catalog 支持及相应权限）：
 
-```
+```SQL
 CREATE OR REPLACE FUNCTION
 sparkcatalog.raw.my_upper(x STRING)
 RETURNS STRING
@@ -2314,11 +2208,8 @@ Spark JVM
 涉及：
 
 - JVM ↔ Python Serialization。
-    
 - Python Worker Communication。
-    
 - Row-by-row Python Execution（普通 Scalar Python UDF）。
-    
 
 因此：
 
@@ -2326,8 +2217,8 @@ Spark JVM
 
 例如，不建议为了大写字符串使用 Python UDF：
 
-```
-df.withColumn(    "name",    upper(col("name")))
+```python
+df.withColumn( "name", upper(col("name")))
 ```
 
 直接使用 Spark 内置函数即可。
@@ -2360,7 +2251,7 @@ Q4. Why would you prefer SQL UDF over Python UDF?
 
 不需要先通过 Python DataFrame API 读取 CSV，也可以直接用 SQL 创建 View。
 
-```
+```SQL
 CREATE OR REPLACE TEMPORARY VIEW orders_csv
 USING csv
 OPTIONS (
@@ -2372,7 +2263,7 @@ OPTIONS (
 
 然后查询：
 
-```
+```SQL
 SELECT *
 FROM orders_csv;
 ```
@@ -2380,13 +2271,9 @@ FROM orders_csv;
 特点：
 
 - View 是临时的。
-    
 - 数据读取由 CSV Data Source 完成。
-    
 - 不会自动把 CSV 转换成 Delta Table。
-    
 - 查询时读取底层文件。
-    
 
 ## 15.2 Query Files Directly
 
@@ -2394,21 +2281,21 @@ Spark SQL 支持直接通过 Data Source 和路径读取文件。
 
 例如 JSON：
 
-```
+```SQL
 SELECT *
 FROM json.`/data/orders.json`;
 ```
 
 Parquet：
 
-```
+```SQL
 SELECT *
 FROM parquet.`/data/orders.parquet`;
 ```
 
 CSV：
 
-```
+```SQL
 SELECT *
 FROM csv.`/data/orders.csv`;
 ```
@@ -2419,33 +2306,29 @@ FROM csv.`/data/orders.csv`;
 
 如果已经通过 PySpark 读取了 DataFrame：
 
-```
-df = spark.read.parquet(    "/data/orders")
+```python
+df = spark.read.parquet("/data/orders")
 ```
 
 注册 View：
 
-```
+```python
 df.createOrReplaceTempView("orders")
 ```
 
 然后使用 SQL：
 
-```
-df_sql = spark.sql("""    SELECT *    FROM orders    WHERE amount > 100""")
+```python
+df_sql = spark.sql(""" 
+	SELECT *    
+	FROM orders    
+	WHERE amount > 100
+""")
 ```
 
 这是 PySpark 和 Spark SQL 混合开发最常用的方式。
 
-你原来的：
-
-```
-spark.sql(    "SELECT * FROM {df} WHERE...",    df=df_csv)
-```
-
-不是正确的 DataFrame 注入方式。
-
-正确做法是先注册 View，再通过 View 名称查询。
+先注册 View，再通过 View 名称查询。
 
 ## 15.4 Data Source Formats
 
@@ -2462,13 +2345,23 @@ Spark SQL 常见数据源：
 
 例如 JDBC：
 
-```
-df = (    spark.read    .format("jdbc")    .option("url", jdbc_url)    .option("dbtable", "orders")    .option("user", username)    .option("password", password)    .option("driver", "org.postgresql.Driver")    .load())df.createOrReplaceTempView("orders")
+```python
+df = (    
+	spark.read    
+		 .format("jdbc")    
+		 .option("url", jdbc_url)    
+		 .option("dbtable", "orders")    
+		 .option("user", username)    
+		 .option("password", password)    
+		 .option("driver", "org.postgresql.Driver")
+		 .load())
+		 
+df.createOrReplaceTempView("orders")
 ```
 
 然后：
 
-```
+```SQL
 SELECT *
 FROM orders
 WHERE amount > 100;
@@ -2500,7 +2393,7 @@ Q4. How would you combine PySpark and Spark SQL in a data pipeline?
 
 问题： 一个 Customer 可能有多条更新记录，如何保留最新的一条？
 
-```
+```SQL
 WITH ranked_customers AS (
     SELECT
         *,
@@ -2516,22 +2409,11 @@ FROM ranked_customers
 WHERE rn = 1;
 ```
 
-考察：
-
-- CTE。
-    
-- ROW_NUMBER。
-    
-- Window PARTITION BY。
-    
-- Deduplication。
-    
-
 ## Scenario 2. Calculate the previous transaction amount
 
 问题： 如何计算每个客户上一笔交易金额？
 
-```
+```SQL
 SELECT
     customer_id,
     transaction_date,
@@ -2546,11 +2428,8 @@ FROM transactions;
 考察：
 
 - LAG。
-    
 - Window Function。
-    
 - PARTITION BY。
-    
 - ORDER BY。
     
 
@@ -2560,7 +2439,7 @@ FROM transactions;
 
 方法一：LEFT ANTI JOIN。
 
-```
+```SQL
 SELECT c.*
 FROM customers c
 LEFT ANTI JOIN orders o
@@ -2569,7 +2448,7 @@ ON c.customer_id = o.customer_id;
 
 方法二：NOT EXISTS。
 
-```
+```SQL
 SELECT *
 FROM customers c
 WHERE NOT EXISTS (
@@ -2579,20 +2458,11 @@ WHERE NOT EXISTS (
 );
 ```
 
-考察：
-
-- Join Types。
-    
-- Anti Join。
-    
-- EXISTS / NOT EXISTS。
-    
-
 ## Scenario 4. Calculate running revenue
 
 问题： 按照日期计算累计收入。
 
-```
+```SQL
 SELECT
     order_date,
     SUM(amount) AS daily_revenue,
@@ -2656,7 +2526,7 @@ LATERAL VIEW EXPLODE(products) t AS product;
 
 问题： 每天将新订单和更新订单同步到 Delta Silver Table。
 
-```
+```SQL
 MERGE INTO silver.orders AS t
 
 USING (

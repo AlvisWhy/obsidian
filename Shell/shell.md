@@ -46,19 +46,159 @@
 - 进阶：能够解释执行机制、区别和常见陷阱。
     
 - 实战：能够写脚本解决日志排查、数据处理、服务检查、自动化部署等问题。
-    
 
-下面我会保留你原来有价值的知识点，同时修正错误、补充缺失部分，并且把面试题与答案放在对应模块里。
 
 ## **模块 1：Linux 基础与文件系统**
 
 这是 Shell 的基础，也是 Platform Engineer 排查 Linux 服务器问题的起点。
 
+## **Linux 根目录下有哪些重要目录？**
+
+Linux 文件系统从 `/`（Root Directory）开始。
+
+**/**
+
+Root Directory
+
+**/home**
+
+普通用户的 Home Directory
+
+**/root**
+
+root 管理员的 Home Directory
+
+**/etc**
+
+系统配置文件
+
+**/var**
+
+经常变化的数据，如日志
+
+**/tmp**
+
+临时文件
+
+**/usr**
+
+系统程序、库和共享资源
+
+**/bin**
+
+基本用户命令
+
+**/sbin**
+
+系统管理命令
+
+**/opt**
+
+第三方软件安装目录
+
+**/dev**
+
+设备文件
+
+**/proc**
+
+进程和内核信息（虚拟文件系统）
+
+**/sys**
+
+设备和内核信息（虚拟文件系统）
+
+**/mnt**
+
+临时挂载文件系统的常见位置
+
+**/media**
+
+可移动介质的常见挂载位置
+
+重点理解下面这些目录：
+
+| 目录      | 作用       | 典型内容               |
+| ------- | -------- | ------------------ |
+| `/home` | 普通用户个人目录 | `/home/alice`      |
+| `/etc`  | 系统配置     | `ssh/sshd_config`  |
+| `/var`  | 可变数据     | `/var/log`         |
+| `/tmp`  | 临时文件     | 临时脚本、缓存            |
+| `/usr`  | 程序和共享资源  | `/usr/bin/python3` |
+| `/opt`  | 第三方应用    | `/opt/spark`       |
+| `/dev`  | 设备接口     | `/dev/sda`         |
+| `/proc` | 内核和进程信息  | `/proc/meminfo`    |
+| `/mnt`  | 文件系统挂载点  | `/mnt/data`        |
+## **1. User 定义在哪里？**
+
+`/etc/passwd`
+
+存储系统用户的基本信息。
+
+```shell
+cat /etc/passwd
+```
+
+示例：
+
+```
+root:x:0:0:root:/root:/bin/bash
+alice:x:1001:1001:Alice:/home/alice:/bin/bash
+bob:x:1002:1002:Bob:/home/bob:/bin/bash
+```
+
+每行有 7 个字段：
+
+```
+username:password:UID:GID:comment:home_directory:login_shell
+```
+
+登录 Shell
+
+注意：真正的密码哈希一般保存在 `/etc/shadow`，不是 `/etc/passwd`。
+
+## **2. Group 定义在哪里？**
+
+`/etc/group`
+
+存储系统用户组的信息。
+
+```shell
+cat /etc/group
+```
+
+示例：
+
+```
+root:x:0:
+developers:x:1001:alice,bob
+data_engineers:x:1002:alice
+```
+
+每行有 4 个字段：
+
+```
+group_name:password:GID:member_list
+```
+
+| 操作              | 命令                                  |
+| --------------- | ----------------------------------- |
+| 查看当前用户          | `whoami`                            |
+| 查看 UID、GID 和所有组 | `id`                                |
+| 查看所有用户          | `cat /etc/passwd`                   |
+| 查看所有组           | `cat /etc/group`                    |
+| 创建用户            | `sudo useradd alice`                |
+| 创建组             | `sudo groupadd developers`          |
+| 将用户加入组          | `sudo usermod -aG developers alice` |
+| 修改用户主组          | `sudo usermod -g developers alice`  |
+| 删除用户            | `sudo userdel alice`                |
+| 删除组             | `sudo groupdel developers`          |
+
 ### **1.1 Linux 文件权限**
 
 Linux 每个文件都有三组权限：
 
-```
+```shell
 -rwxr-xr-x
 ```
 
@@ -72,15 +212,12 @@ Linux 每个文件都有三组权限：
 三种权限：
 
 - `r` = Read = 4
-    
 - `w` = Write = 2
-    
 - `x` = Execute = 1
-    
 
 常见命令：
 
-```
+```shell
 ls -l
 
 chmod u+x script.sh
@@ -105,18 +242,15 @@ chmod 644 config.txt
 
 例如：
 
-```
+```shell
 chmod 755 app.sh
 ```
 
 等于：
 
 - Owner：7 = rwx
-    
 - Group：5 = r-x
-    
 - Others：5 = r-x
-    
 
 **需要特别理解目录权限：**
 
@@ -132,13 +266,13 @@ chmod 755 app.sh
 
 Linux 中以 `.` 开头的文件通常被视为隐藏文件。
 
-```
+```shell
 ls
 ```
 
 默认不显示隐藏文件。
 
-```
+```shell
 ls -a
 ```
 
@@ -157,19 +291,19 @@ ls -a
 
 Glob 匹配：
 
-```
-*
+```shell
+ls *
 ```
 
 默认不匹配以 `.` 开头的文件。
 
-```
-.*
+```shell
+la .*
 ```
 
 可以匹配隐藏文件，但也可能匹配 `.` 和 `..`，因此不要随意对 `.*` 执行删除操作。
 
-```
+```shell
 ls -la
 ```
 
@@ -181,7 +315,7 @@ ls -la
 
 `PATH` 是 Bash 查找可执行命令的目录列表。
 
-```
+```shell
 echo "$PATH"
 ```
 
@@ -216,15 +350,12 @@ type python
 区别：
 
 - `which`：通常查找 PATH 中的外部可执行文件。
-    
 - `command -v`：识别命令实际解析结果，包括 shell builtin、函数和外部程序。
-    
 - `type`：更详细地解释命令类型。
-    
 
 **注意：不要随意将当前目录加入 PATH。**
 
-```
+```shell
 PATH="$PATH:."
 ```
 
@@ -246,7 +377,7 @@ PATH="$PATH:."
 
 例如：
 
-```
+```shell
 df -h
 du -sh /var/log
 free -m
@@ -293,13 +424,13 @@ I would typically use `755` for executable scripts and `644` for configuration f
 
 I would first check inode usage:
 
-```
+```shell
 df -i
 ```
 
 If inode usage is 100%, I would investigate directories containing a large number of small files.
 
-```
+```shell
 find /var -xdev -type f | wc -l
 ```
 
@@ -311,9 +442,10 @@ Then I would identify unnecessary temporary files or old logs and clean them up 
 
 I would start with:
 
-```
+```shell
 uptime
 top
+# 查看磁盘 I/O 性能
 iostat -xz 1
 free -m
 ```
@@ -333,19 +465,15 @@ Shell 是命令解释器，负责解析用户输入并执行命令。
 常见 Shell：
 
 - Bash
-    
 - Zsh
-    
 - Dash
-    
 - Fish
-    
 
 Bash 是 Shell 的一种具体实现。
 
 脚本第一行通常写：
 
-```
+```shell
 #!/bin/bash
 ```
 
@@ -353,7 +481,7 @@ Bash 是 Shell 的一种具体实现。
 
 例如：
 
-```
+```shell
 #!/usr/bin/env bash
 
 echo "Hello Platform Engineer"
@@ -367,7 +495,7 @@ bash script.sh
 
 直接指定 Bash 解释器执行。
 
-```
+```shell
 chmod +x script.sh
 ./script.sh
 ```
@@ -376,7 +504,7 @@ chmod +x script.sh
 
 ### **2.2 变量与赋值**
 
-```
+```shell
 NAME="Alvis"
 AGE=25
 
@@ -399,14 +527,14 @@ readonly MYVAR="hello"
 
 查看环境变量：
 
-```
+```shell
 env
 printenv
 ```
 
 变量与环境变量的区别：
 
-```
+```shell
 MYVAR="hello"
 export MYVAR
 ```
@@ -417,9 +545,8 @@ export MYVAR
 
 例如：
 
-```
+```shell
 export DB_HOST="localhost"
-
 python app.py
 ```
 
@@ -431,8 +558,6 @@ Python 进程可以读取 `DB_HOST`。
 
 ### **2.3 单引号、双引号与命令展开**
 
-这部分是你笔记中非常重要的内容。
-
 |写法|行为|
 |---|---|
 |`'...'`|字面量，不进行变量展开|
@@ -443,7 +568,7 @@ Python 进程可以读取 `DB_HOST`。
 
 例如：
 
-```
+```shell
 NAME="Platform"
 
 echo '$NAME'
@@ -483,19 +608,19 @@ echo "$(echo hello $(echo world))"
 
 这是 Bash 中非常实用的功能。
 
-```
+```shell
 NAME="Alvis"
 ```
 
 获取变量长度：
 
-```
+```shell
 echo "${#NAME}"
 ```
 
 默认值：
 
-```
+```shell
 echo "${NAME:-default}"
 ```
 
@@ -511,11 +636,10 @@ echo "${NAME:-default}"
 
 实际生产脚本中经常这样写：
 
-```
+```shell
 #!/usr/bin/env bash
 
 DB_HOST="${DB_HOST:-localhost}"
-
 echo "Connecting to $DB_HOST"
 ```
 
@@ -523,19 +647,11 @@ echo "Connecting to $DB_HOST"
 
 ### **2.5 Bash 数组**
 
-你原来记录的：
-
-```
-echo $BASH_VERSINFO
-echo $BASH_VERSINFO[0]
-echo ${BASH_VERSINFO[0]}
-```
-
-正确理解是：数组元素必须使用 `${...}` 进行展开。
+数组元素必须使用 `${...}` 进行展开。
 
 例如：
 
-```
+```shell
 SERVICES=("airflow" "databricks" "dbt")
 
 echo "${SERVICES[0]}"
@@ -554,7 +670,7 @@ echo "${#SERVICES[@]}"
 
 遍历：
 
-```
+```shell
 for service in "${SERVICES[@]}"; do
     echo "$service"
 done
@@ -574,7 +690,7 @@ An environment variable is exported to the environment and inherited by child pr
 
 For example:
 
-```
+```shell
 MY_VAR="hello"
 export MY_VAR
 python app.py
@@ -587,7 +703,6 @@ The Python process can access the exported variable through its environment.
 答：
 
 Single quotes preserve the literal content without variable expansion.
-
 Double quotes allow variable expansion and command substitution while preserving whitespace as part of the same argument.
 
 **Q3. What is the difference between** `$?`**,** `$$` **and** `$!`**?**
@@ -595,11 +710,8 @@ Double quotes allow variable expansion and command substitution while preserving
 答：
 
 - `$?`: Exit status of the most recently executed command.
-    
 - `$$`: PID of the current shell.
-    
 - `$!`: PID of the most recently started background process.
-    
 
 **Q4. Why should you use** `"${arr[@]}"` **instead of** `${arr[@]}`**?**
 
@@ -619,7 +731,7 @@ Data Platform Engineer 不仅要会执行命令，还要能够编写脚本来管
 
 正确结构：
 
-```
+```shell
 if [[ condition ]]; then
     echo "Condition is true"
 elif [[ another_condition ]]; then
@@ -632,29 +744,21 @@ fi
 注意：
 
 - `if` 开始条件判断。
-    
 - `then` 开始执行代码块。
-    
 - `elif` 添加其他条件。
-    
 - `else` 处理剩余情况。
-    
 - `fi` 结束整个 if 结构。
-    
 
-你笔记中写的 `if only when skip outside the if else` 并不是准确的 Bash 规则。正确理解是：`fi` 无论有没有 `else`，都必须存在。
 
 ### **3.2** `[ ]` **和** `[[ ]]`
 
-你记录的 test operator 很重要。
-
-```
+```shell
 [ condition ]
 ```
 
 是传统的 `test` 命令形式。
 
-```
+```shell
 [[ condition ]]
 ```
 
@@ -664,7 +768,7 @@ fi
 
 文件判断：
 
-```
+```shell
 [[ -d "/data" ]]   # 是否为目录
 [[ -f "data.csv" ]] # 是否为普通文件
 [[ -e "data.csv" ]] # 路径是否存在
@@ -672,7 +776,7 @@ fi
 
 字符串判断：
 
-```
+```shell
 [[ -z "$NAME" ]]   # 是否为空
 [[ -n "$NAME" ]]   # 是否非空
 [[ "$NAME" == "Alvis" ]]
@@ -694,7 +798,7 @@ fi
 
 逻辑判断：
 
-```
+```shell
 [[ $a -gt 10 && $b -lt 20 ]]
 [[ $a -gt 10 || $b -lt 20 ]]
 ```
@@ -702,15 +806,12 @@ fi
 你原来记录的 `-a` 容易混淆：
 
 - 在传统 `test` 中，`-a` 有 AND 的含义。
-    
 - 在文件判断中，检查存在性应使用 `-e`。
-    
 - 推荐直接使用 `&&`、`||`，不要使用容易产生歧义的 `-a`。
-    
 
 ### **3.3 For Loop**
 
-```
+```shell
 for i in 1 2 3 4 5; do
     echo "Welcome $i"
 done
@@ -718,7 +819,7 @@ done
 
 遍历数组：
 
-```
+```shell
 SERVICES=("airflow" "dbt" "databricks")
 
 for service in "${SERVICES[@]}"; do
@@ -728,7 +829,7 @@ done
 
 C-style：
 
-```
+```shell
 for ((i=0; i<5; i++)); do
     echo "$i"
 done
@@ -736,16 +837,8 @@ done
 
 ### **3.4 While Loop**
 
-你原来的 while 示例存在两个问题：
 
-1. `count = 0` 赋值错误。
-    
-2. 没有更新 `count`，可能造成无限循环。
-    
-
-修正：
-
-```
+```shell
 count=0
 num=10
 
@@ -758,20 +851,20 @@ done
 
 另外，Bash 的算术表达式可以直接使用：
 
-```
+```shell
 ((count++))
 ((num--))
 ```
 
 不需要使用旧式的：
 
-```
+```shell
 expr $num - 1
 ```
 
 无限循环：
 
-```
+```shell
 n=0
 
 while true; do
@@ -784,13 +877,11 @@ while true; do
 done
 ```
 
-注意你原来写的 `end` 应改成 `done`，而 `if` 也需要写成 `if [[ ... ]]; then`。
-
 ### **3.5 Case**
 
 当需要根据不同选项执行不同逻辑时，使用 `case`。
 
-```
+```shell
 read -r choice
 
 case "$choice" in
@@ -837,10 +928,9 @@ World
 
 局部变量：
 
-```
+```shell
 myfunc() {
     local myvar="Hello"
-
     echo "$myvar"
 }
 
@@ -869,7 +959,7 @@ echo "$myvar"
 
 例如：
 
-```
+```shell
 #!/usr/bin/env bash
 
 echo "Script: $0"
@@ -879,7 +969,7 @@ echo "Argument count: $#"
 
 运行：
 
-```
+```shell
 ./deploy.sh dev airflow
 ```
 
@@ -887,16 +977,14 @@ echo "Argument count: $#"
 
 **一个必须补充的知识点：**`"$@"` **与** `"$*"` **的区别。**
 
-```
+```shell
 for arg in "$@"; do
     echo "$arg"
 done
 ```
 
 `"$@"` 会将每个参数保留为独立参数。
-
 而 `"$*"` 通常会将所有参数合并为一个字符串。
-
 生产脚本传递参数时，通常优先使用 `"$@"`。
 
 ### **3.8 getopts**
@@ -905,7 +993,7 @@ done
 
 例如：
 
-```
+```shell
 #!/usr/bin/env bash
 
 while getopts "ab:c" opt; do
@@ -940,7 +1028,7 @@ done
 - `b:`：需要参数。
     
 - `c`：不需要参数。
-    
+
 
 运行：
 
@@ -956,7 +1044,7 @@ done
 
 可以使用 `systemctl` 检查 Linux 服务状态：
 
-```
+```shell
 #!/usr/bin/env bash
 
 SERVICE="airflow-scheduler"
@@ -974,26 +1062,41 @@ fi
 **Q2. How do you pass arguments to a Bash script?**
 
 答：
-
 I use positional parameters such as `$1`, `$2`, and `$#`.
-
 For more complex scripts, I prefer `getopts` to parse command-line options.
+解析长参数
 
-**Q3. What is the difference between** `break` **and** `continue`**?**
+```shell
+#!/usr/bin/env bash
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -e|--environment)
+            ENV="$2"
+            shift 2
+            ;;
+        -d|--date)
+            RUN_DATE="$2"
+            shift 2
+            ;;
+        -v|--verbose)
+            VERBOSE=true
+            shift
+            ;;
+        *)
+            echo "Unknown option: $1"
+            exit 2
+            ;;
+    esac
+done
+
+echo "Environment: $ENV"
+echo "Date: $RUN_DATE"
+echo "Verbose: ${VERBOSE:-false}"
+```
+**Q3. Why would you use functions in Bash scripts?**
 
 答：
-
-- `break`：直接退出当前循环。
-    
-- `continue`：跳过当前循环剩余部分，进入下一次迭代。
-    
-
-**Q4. Why would you use functions in Bash scripts?**
-
-答：
-
 Functions improve code reusability, readability and maintainability.
-
 For example, in a deployment script, I could define separate functions for checking prerequisites, validating configuration, deploying services and performing health checks.
 
 ## **模块 4：输入输出、管道与重定向**
@@ -1012,7 +1115,7 @@ For example, in a deployment script, I could define separate functions for check
 
 例如：
 
-```
+```shell
 cat file.txt
 ```
 
@@ -1022,49 +1125,49 @@ cat file.txt
 
 覆盖写入：
 
-```
+```shell
 echo "hello" > output.txt
 ```
 
 追加写入：
 
-```
+```shell
 echo "hello" >> output.txt
 ```
 
 错误输出重定向：
 
-```
+```shell
 command 2> error.log
 ```
 
 标准输出和错误输出分开：
 
-```
+```shell
 command > output.log 2> error.log
 ```
 
 合并：
 
-```
+```shell
 command > output.log 2>&1
 ```
 
 也可以：
 
-```
+```shell
 command &> output.log
 ```
 
 忽略错误：
 
-```
+```shell
 command 2>/dev/null
 ```
 
 忽略所有输出：
 
-```
+```shell
 command >/dev/null 2>&1
 ```
 
@@ -1072,14 +1175,13 @@ command >/dev/null 2>&1
 
 这是一个经典面试题。
 
-```
+```shell
 command > output.log 2>&1
 ```
 
 执行顺序：
 
 1. 将 stdout 指向 `output.log`。
-    
 2. 将 stderr 指向当前 stdout 的目标，也就是 `output.log`。
 
 所以两个输出都进入同一个文件。
@@ -1093,9 +1195,7 @@ command 2>&1 > output.log
 执行顺序不同：
 
 1. stderr 先复制当前 stdout（通常是终端）。
-    
 2. stdout 再重定向到文件。
-    
 
 所以 stderr 仍可能输出到终端。
 
@@ -1103,13 +1203,13 @@ command 2>&1 > output.log
 
 Pipe 使用 `|` 将前一个命令的 stdout 连接到后一个命令的 stdin。
 
-```
+```shell
 cat app.log | grep ERROR
 ```
 
 更推荐：
 
-```
+```shell
 grep ERROR app.log
 ```
 
@@ -1117,13 +1217,13 @@ grep ERROR app.log
 
 典型日志排查：
 
-```
+```shell
 cat app.log | grep ERROR | wc -l
 ```
 
 或者：
 
-```
+```shell
 grep ERROR app.log | wc -l
 ```
 
@@ -1133,19 +1233,19 @@ grep ERROR app.log | wc -l
 
 `tee` 可以将 stdin 同时发送到终端和文件。
 
-```
+```shell
 echo "hello" | tee output.log
 ```
 
 追加模式：
 
-```
+```shell
 echo "hello" | tee -a output.log
 ```
 
 实际场景：
 
-```
+```shell
 ./deploy.sh 2>&1 | tee deploy.log
 ```
 
@@ -1157,7 +1257,7 @@ Here Document 用于向命令传递多行输入。
 
 不加引号：
 
-```
+```shell
 NAME="Alvis"
 
 cat << EOF
@@ -1170,7 +1270,7 @@ EOF
 
 加引号：
 
-```
+```shell
 cat << 'EOF'
 Hello $NAME
 Today is $(date)
@@ -1181,7 +1281,7 @@ EOF
 
 `<<-` 可以去掉每行开头的 Tab：
 
-```
+```shell
 cat <<- 'EOF'
     Hello
     World
@@ -1192,9 +1292,8 @@ EOF
 
 ### **4.7 Process Substitution**
 
-这是你记录的高级知识点。
 
-```
+```shell
 diff <(ls dir1) <(ls dir2)
 ```
 
@@ -1204,7 +1303,7 @@ diff <(ls dir1) <(ls dir2)
 
 另一种：
 
-```
+```shell
 >(command)
 ```
 
@@ -1212,7 +1311,7 @@ diff <(ls dir1) <(ls dir2)
 
 例如：
 
-```
+```shell
 echo "hello" | tee >(grep hello) >(grep world)
 ```
 
@@ -1261,23 +1360,17 @@ One important consideration is error handling: by default, a pipeline's exit sta
 Data Platform Engineer 经常需要：
 
 - 从 Airflow 日志中找失败任务。
-    
 - 统计 API 错误。
-    
 - 分析应用访问日志。
-    
 - 提取 CSV 字段。
-    
 - 检查配置文件。
-    
 - 对大量文件进行批量处理。
-    
 
 ### **5.1 grep**
 
 `grep` 用于搜索文本。
 
-```
+```shell
 grep "ERROR" app.log
 ```
 
@@ -1299,7 +1392,7 @@ grep "ERROR" app.log
 
 例如：
 
-```
+```shell
 grep -in "error" app.log
 
 grep -E "ERROR|WARNING" app.log
@@ -1315,13 +1408,16 @@ grep -n "Connection refused" app.log
 
 替换：
 
-```
+```shell
+sed 's/原内容/新内容/标志' file.txt
 sed 's/hello/hi/' file.txt
 ```
+默认每一行只替换第一个匹配项。
+使用`g` 替换每一行所有匹配项
 
-每行替换第一个：
+每行替换第一个，只是把修改后的内容输出到 Terminal，不会改变原文件：
 
-```
+```shell
 sed 's/hello/hi/g' file.txt
 ```
 
@@ -1329,26 +1425,29 @@ sed 's/hello/hi/g' file.txt
 
 原位修改：
 
-```
+```shell
 sed -i 's/hello/hi/g' file.txt
 ```
 
 删除指定行：
 
-```
+```shell
+#**删除第 2 行**
 sed '2d' file.txt
+#**删除第 2 - 5行**
 sed '2,5d' file.txt
 ```
 
 删除匹配内容的行：
 
-```
+```shell
 sed '/ERROR/d' file.txt
 ```
 
 只输出指定行：
 
-```
+```shell
+#- `-n`：关闭 sed 默认的自动打印。
 sed -n '2p' file.txt
 ```
 
@@ -1358,6 +1457,9 @@ sed -n '2p' file.txt
 
 `awk` 是面向字段的文本处理工具。
 
+```shell
+awk 'BEGIN { ... } pattern { action } END { ... }' file
+```
 例如：
 
 ```
@@ -1367,13 +1469,13 @@ Tom 30 Developer
 
 默认使用空白字符分隔字段。
 
-```
+```shell
 awk '{print $1}' file.txt
 ```
 
 输出第一列。
 
-```
+```shell
 awk '{print $1, $2}' file.txt
 ```
 
@@ -1381,7 +1483,7 @@ awk '{print $1, $2}' file.txt
 
 CSV：
 
-```
+```shell
 awk -F',' '{print $2}' file.csv
 ```
 
@@ -1401,19 +1503,19 @@ awk -F',' '{print $2}' file.csv
 
 条件过滤：
 
-```
+```shell
 awk '$3 > 30 {print $2}' file.txt
 ```
 
 统计：
 
-```
+```shell
 awk '{sum += $2} END {print sum}' file.txt
 ```
 
 输出行号：
 
-```
+```shell
 awk '{print NR, $0}' file.txt
 ```
 
@@ -1423,13 +1525,13 @@ awk '{print NR, $0}' file.txt
 
 `find` 用于查找文件，是 Linux 运维非常重要的命令。
 
-```
+```shell
 find /var/log -type f
 ```
 
 只查找文件。
 
-```
+```shell
 find /var/log -type d
 ```
 
@@ -1437,64 +1539,51 @@ find /var/log -type d
 
 查找指定后缀：
 
-```
+```shell
 find . -name "*.log"
 ```
 
 查找最近 7 天修改过的文件：
 
-```
+```shell
 find . -type f -mtime -7
 ```
 
 查找大于 100MB 的文件：
 
-```
+```shell
 find . -type f -size +100M
 ```
 
 查找后执行命令：
 
-```
+```shell
 find . -type f -name "*.log" -exec grep -l "ERROR" {} +
 ```
 
 ### **5.5 xargs**
 
-`xargs` 将标准输入转换为命令参数。
-
-```
-find . -type f | xargs grep "ERROR"
-```
-
-但是，如果文件名包含空格、换行符等特殊字符，这种写法可能出错。
-
-更安全的写法：
-
-```
+`xargs` 默认把输入中的空白字符分隔成参数，然后传递给后面的命令。
+```shell
 find . -type f -print0 | xargs -0 grep "ERROR"
 ```
 
 理解：
 
 - `-print0`：使用 NUL 字符分隔文件名。
-    
 - `-0`：告诉 xargs 使用 NUL 字符解析输入。
-    
 
 这比修改 IFS 更可靠。
 
 ### **5.6 sort 和 uniq**
 
-这是你原笔记缺少、但日志分析非常值得掌握的命令。
-
-```
+```shell
 sort names.txt
 ```
 
 排序。
 
-```
+```shell
 sort names.txt | uniq
 ```
 
@@ -1502,13 +1591,13 @@ sort names.txt | uniq
 
 统计重复次数：
 
-```
+```shell
 sort names.txt | uniq -c
 ```
 
 统计出现次数最多的 IP：
 
-```
+```shell
 awk '{print $1}' access.log \
     | sort \
     | uniq -c \
@@ -1518,40 +1607,13 @@ awk '{print $1}' access.log \
 
 这是一道很典型的 Linux 日志分析题。
 
-### **5.7 Perl**
-
-你记录的 Perl 内容属于补充知识。
-
-```
-perl -pe 's/hello/hi/g' file.txt
-```
-
-常见参数：
-
-- `-p`：逐行处理，并自动打印。
-    
-- `-n`：逐行处理，但不自动打印。
-    
-- `-e`：直接执行命令行中的 Perl 代码。
-    
-- `-i`：原位修改文件。
-    
-
-例如：
-
-```
-perl -pi -e 's/foo/bar/g' file.txt
-```
-
-日常 Platform Engineer 工作中，优先掌握 `grep`、`sed`、`awk`、`find`、`xargs`、`sort` 即可，Perl 不需要放在最高优先级。
-
 ### **荷兰 Platform Engineer 面试题**
 
 **Q1. How would you find the top 10 IP addresses in an Nginx access log?**
 
 答：
 
-```
+```shell
 awk '{print $1}' access.log \
     | sort \
     | uniq -c \
@@ -1562,27 +1624,22 @@ awk '{print $1}' access.log \
 Explanation:
 
 1. Extract the IP address.
-    
 2. Sort the addresses.
-    
 3. Count occurrences.
-    
 4. Sort by frequency in descending order.
-    
 5. Return the top 10.
-    
 
 **Q2. How would you count the number of ERROR messages in a log file?**
 
 答：
 
-```
+```shell
 grep -c "ERROR" app.log
 ```
 
 或者：
 
-```
+```shell
 grep "ERROR" app.log | wc -l
 ```
 
@@ -1591,17 +1648,13 @@ grep "ERROR" app.log | wc -l
 答：
 
 - `grep` is primarily used for searching and filtering lines.
-    
 - `sed` is used for stream editing, such as replacing and deleting text.
-    
 - `awk` is particularly useful for field-based processing, filtering and aggregation.
-    
 
 **Q4. How would you search for all log files containing a specific error?**
-
 答：
 
-```
+```shell
 find /var/log -type f -name "*.log" \
     -exec grep -l "Connection refused" {} +
 ```
@@ -1612,6 +1665,10 @@ find /var/log -type f -name "*.log" \
 
 It handles filenames containing spaces, tabs and newlines safely by using the NUL character as a delimiter.
 
+|   |   |
+|---|---|
+|`find -print0`|Separates filenames using a NULL character (`\0`) instead of a newline|
+|`xargs -0`|Reads input using NULL characters as delimiters|
 ## **模块 6：进程管理、Job Control 与系统监控**
 
 这一模块与平台运维直接相关。
@@ -1622,22 +1679,22 @@ It handles filenames containing spaces, tabs and newlines safely by using the NU
 
 常用命令：
 
-```
-ps aux
-ps -ef
+```shell
+ps aux. #想看进程的 CPU、Memory 使用情况
+ps -ef. #想看进程的 PID、PPID，分析父子进程关系
 top
 ```
 
 查找进程：
 
-```
+```shell
 ps aux | grep airflow
 pgrep -af airflow
 ```
 
 终止进程：
 
-```
+```shell
 kill 1234
 ```
 

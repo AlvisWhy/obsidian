@@ -168,3 +168,23 @@ def load_data_to_bigquery(
 	client.query()
 	client.delete_table(staging_table_ref, not_found_ok = True)
 ```
+
+**BigQuery Cost Optimization Through Partition Pruning, Clustering and View Design**
+
+重点突出四种能力：
+
+1. **Problem-solving：** 从 nightly build 持续增加的 BigQuery 扫描成本中定位根因。
+    
+2. **SQL & BigQuery internals：** 理解 partition pruning、clustering、predicate pushdown、view expansion。
+    
+3. **Engineering implementation：** 批量分析和修改 SQL，处理多层 View 的字段映射，而不是手工修改一条查询。
+    
+4. **Data correctness：** 优化前后验证数据范围、权限语义和下游 scoring 结果一致。
+    
+
+核心业务成果
+
+每年节省约 **$20,000** 的 BigQuery 计算成本（以实际账单或成本估算口径为准）。
+
+下面我按照荷兰 Data Engineer 面试的表达方式，整理成一个完整的项目故事，再拆解每个技术点，最后给出可能的深挖问题。
+

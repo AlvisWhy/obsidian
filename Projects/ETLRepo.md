@@ -133,9 +133,9 @@ DataAction
 包含dataactiontype rawdatapath dataframe和reasonkey
 
 其中
-Dfdataaction: using countV, reson记录raw_datainput
-							或代表join后的表
-```join + orphan split
+Dfdataaction: using countV, reson记录raw_datainput或代表join后的表
+```scala
+join + orphan split
 val joinDF = dedupDF.join(msterdf, Seq("customer_id"), "left")
 val orphanDf = joinedDF.filter("master_key is null")
 ```
@@ -143,7 +143,6 @@ becoreafterdataaction: using before.count - after.count, reason 记录过滤掉�
 dfadditionaldataaction：-count， reason代表backfill的数量回填
 aggregationdataaction: 取聚合列值： 避免重复count全表
 orphanrecorddataaction: union后统一count, reason 代表missin_master_key
-
 
 2 计数层采集生成报告
 在开启datarecon之后，每个计算步骤在操作后会以对应类型的action把操作，dataframe什么的信息发到总的容器中等待后面统计

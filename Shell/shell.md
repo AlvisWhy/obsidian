@@ -1702,7 +1702,7 @@ kill 1234
 
 强制终止：
 
-```
+```shell
 kill -9 1234
 ```
 
@@ -1724,11 +1724,8 @@ kill -9 1234
 |SIGTSTP|20（常见 Linux 架构）|终端暂停|
 
 快捷键：
-
 - Ctrl+C：通常发送 SIGINT。
-    
 - Ctrl+Z：通常发送 SIGTSTP。
-    
 
 ### **6.3 Job Control**
 
@@ -1746,25 +1743,25 @@ Ctrl+Z
 
 放到后台继续运行：
 
-```
+```shell
 bg %1
 ```
 
 恢复到前台：
 
-```
+```shell
 fg %1
 ```
 
 等待后台任务：
 
-```
+```shell
 wait
 ```
 
 也可以：
 
-```
+```shell
 wait 1234
 ```
 
@@ -1772,7 +1769,7 @@ wait 1234
 
 后台运行：
 
-```
+```shell
 python pipeline.py &
 ```
 
@@ -1782,7 +1779,7 @@ python pipeline.py &
 
 退出终端后希望进程继续运行：
 
-```
+```shell
 nohup python pipeline.py > pipeline.log 2>&1 &
 ```
 
@@ -1792,13 +1789,10 @@ nohup python pipeline.py > pipeline.log 2>&1 &
 
 ### **6.5 Trap**
 
-你原来记录的 `trap EXIT` 非常值得保留。
-
 `trap` 可以在特定信号或 Shell 退出时执行指定操作。
 
-```
+```shell
 #!/usr/bin/env bash
-
 tmpfile=$(mktemp)
 
 trap 'rm -f "$tmpfile"' EXIT
@@ -1811,13 +1805,9 @@ echo "Working..."
 常见场景：
 
 - 清理临时文件。
-    
 - 释放资源。
-    
 - 记录脚本退出日志。
-    
 - 处理终止信号。
-    
 
 ### **荷兰 Platform Engineer 面试题**
 
@@ -1839,11 +1829,31 @@ A process is an operating system execution unit identified by a PID.
 
 A job is a task managed by a particular interactive shell. A job may consist of multiple processes.
 
+Job 是 Shell 层面的概念。
+
+当你在 Bash 中执行命令，Shell 可以将它作为一个 Job 来管理。
+
+例如：
+
+```shell
+sleep 300 &
+```
+
+输出：
+
+```
+[1] 12345
+```
+
+这里：
+- `[1]`：Job ID
+- `12345`：PID
+
 **Q3. How would you investigate a process consuming too much memory?**
 
 答：
 
-```
+```shell
 top
 ps aux --sort=-%mem | head
 free -m
@@ -1857,7 +1867,7 @@ I would identify the process, examine its memory consumption and determine wheth
 
 For a simple task, I can use:
 
-```
+```shell
 nohup ./script.sh > output.log 2>&1 &
 ```
 
@@ -1873,7 +1883,7 @@ For production services, I would prefer systemd or a container orchestrator beca
 
 使用 `()`：
 
-```
+```shell
 (
     cd /tmp
     echo "Inside subshell"
@@ -1887,17 +1897,13 @@ pwd
 特点：
 
 - 在子 Shell 中执行。
-    
 - 变量修改不会影响父 Shell。
-    
 - `cd` 不会影响父 Shell 当前目录。
-    
 - 可以将整个执行块的输出统一重定向。
-    
 
 例如：
 
-```
+```shell
 (
     echo "Starting"
     ls
@@ -2695,11 +2701,650 @@ If the server successfully processes a request but the client does not receive t
 
 I would use idempotency keys or another deduplication mechanism where supported.
 
-## **模块 10：其他值得了解的 Shell 知识**
+# 10 **Linux Service 知识点笔记**
+
+Linux Service 是 Linux 运维和 Data Engineer / Platform Engineer 面试中的常见知识点。核心需要理解 **systemd、systemctl、service、process、Unit、启动管理和日志排查** 之间的关系。
+
+## **1. 什么是 Linux Service？**
+
+**Service（服务）是运行在后台、为系统或其他程序提供持续功能的程序。**
+
+例如：
+
+|Service|作用|
+|---|---|
+|`sshd`|提供 SSH 远程登录|
+|`nginx`|Web Server / Reverse Proxy|
+|`docker`|管理 Docker 容器|
+|`cron`|定时任务管理|
+|`postgresql`|PostgreSQL 数据库服务|
+
+Service 通常在后台运行，不需要用户一直在终端交互。
+
+### **Service、Process、systemd 的关系**
+
+**systemd**
+
+System and Service Manager
+
+负责系统启动和服务生命周期管理
+
+**nginx.service**
+
+Service Unit
+
+定义如何启动、停止和管理 Nginx
+
+**Nginx Process**
+
+实际运行的进程，有 PID
+
+几个概念：
+
+|概念|含义|
+|---|---|
+|systemd|系统初始化和服务管理器|
+|systemctl|与 systemd 交互的命令行工具|
+|Service|后台服务|
+|Unit|systemd 管理的对象|
+|Process|实际运行的进程，拥有 PID|
+
+注意：一个 Service 可以对应多个 Process，例如 Nginx 通常包含 master process 和 worker processes。
+
+## **2. systemd 是什么？**
+
+**systemd 是现代 Linux 发行版常用的 Init System（初始化系统）和 Service Manager。**
+
+系统启动时，它通常是第一个用户空间进程：
+
+```
+ps -p 1 -o pid,comm,args
+```
+
+可能输出：
+
+```
+PID  COMMAND  COMMAND
+1    systemd  /sbin/init
+```
+
+这里 PID 1 就是 systemd。
+
+### **systemd 的主要职责**
+
+1. 系统启动（System Boot）。
+    
+2. 启动和停止 Service。
+    
+3. 管理后台进程。
+    
+4. 管理服务之间的依赖关系。
+    
+5. 监控服务状态。
+    
+6. 管理定时任务（Timer）。
+    
+7. 管理系统日志（通常通过 journald）。
+    
+
+### **systemd 和传统 SysV init**
+
+|对比|SysV init|systemd|
+|---|---|---|
+|初始化系统|是|是|
+|服务管理|是|是|
+|服务启动|传统脚本、顺序管理|Unit、依赖管理|
+|并行启动|能力有限|支持并行启动|
+|日志管理|通常依赖外部工具|集成 journald|
+
+## **3. systemctl 常用命令**
+
+`systemctl` 是日常管理 Linux Service 最重要的命令。
+
+### **3.1 启动、停止、重启**
+
+```
+# 启动服务
+sudo systemctl start nginx
+
+# 停止服务
+sudo systemctl stop nginx
+
+# 重启服务
+sudo systemctl restart nginx
+
+# 重新加载服务配置（如果服务支持）
+sudo systemctl reload nginx
+
+# 查看服务状态
+systemctl status nginx
+```
+
+注意：
+
+- `restart`：停止后重新启动服务。
+    
+- `reload`：让服务重新加载配置，通常不需要完全停止服务。
+    
+- 并非所有服务都支持 `reload`。
+    
+
+### **3.2 enable 和 disable**
+
+```
+# 设置开机自动启动
+sudo systemctl enable nginx
+
+# 取消开机自动启动
+sudo systemctl disable nginx
+
+# 立即启动，并设置开机自动启动
+sudo systemctl enable --now nginx
+
+# 取消开机自动启动，并立即停止
+sudo systemctl disable --now nginx
+```
+
+**重点：start 和 enable 的区别。**
+
+|命令|含义|
+|---|---|
+|`start`|现在启动|
+|`stop`|现在停止|
+|`enable`|设置开机自动启动|
+|`disable`|取消开机自动启动|
+|`restart`|重新启动|
+|`reload`|重新加载配置|
+
+例如：
+
+```
+sudo systemctl start nginx
+```
+
+Nginx 现在会运行，但如果没有 enable，重启系统后不一定会自动启动。
+
+### **3.3 查看 Service 状态**
+
+```
+systemctl status nginx
+```
+
+可能看到：
+
+```
+● nginx.service - A high performance web server
+     Loaded: loaded (/usr/lib/systemd/system/nginx.service; enabled)
+     Active: active (running)
+   Main PID: 1234 (nginx)
+      Tasks: 5
+```
+
+重要字段：
+
+|字段|含义|
+|---|---|
+|Loaded|Unit 文件是否加载，以及 enable 状态|
+|Active|当前运行状态|
+|Main PID|Service 的主进程 PID|
+|Tasks|该 cgroup 中的任务数量|
+
+常见 Active 状态：
+
+- `active (running)`：服务正在运行。
+    
+- `active (exited)`：启动任务执行成功后退出，常见于 oneshot service。
+    
+- `inactive (dead)`：服务当前没有运行。
+    
+- `failed`：服务启动或运行失败。
+    
+
+### **3.4 查看所有 Service**
+
+```
+# 查看当前加载的 service units
+systemctl list-units --type=service
+
+# 查看所有已安装的 service unit 文件
+systemctl list-unit-files --type=service
+
+# 查看正在运行的 services
+systemctl list-units --type=service --state=running
+
+# 查看失败的 services
+systemctl --failed
+```
+
+区别：
+
+- `list-units`：查看 systemd 当前加载的 Unit 状态。
+    
+- `list-unit-files`：查看磁盘上安装的 Unit 文件及其 enable 状态。
+    
+
+## **4. Service Unit 文件**
+
+systemd 通过 Unit 文件定义如何管理 Service。
+
+通常文件以 `.service` 结尾。
+
+例如：
+
+```
+/etc/systemd/system/myapp.service
+```
+
+一个简单的 Service Unit：
+
+```
+[Unit]
+Description=My Python Application
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/myapp
+ExecStart=/usr/bin/python3 /opt/myapp/app.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+### **4.1** `[Unit]`
+
+定义服务的基本信息和依赖关系。
+
+```
+[Unit]
+Description=My Python Application
+After=network.target
+```
+
+|参数|含义|
+|---|---|
+|Description|服务描述|
+|After|指定启动顺序|
+|Requires|声明强依赖|
+|Wants|声明弱依赖|
+
+注意：
+
+`After=network.target` 只控制启动顺序，不代表它会自动拉起 network.target。
+
+### **4.2** `[Service]`
+
+定义服务如何运行。
+
+|参数|含义|
+|---|---|
+|Type|服务启动类型|
+|User|运行服务的 Linux 用户|
+|Group|运行服务的 Linux 用户组|
+|WorkingDirectory|工作目录|
+|ExecStart|启动命令|
+|ExecStop|停止命令|
+|Restart|服务退出后是否重启|
+|Environment|环境变量|
+
+例如：
+
+```
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/myapp
+ExecStart=/usr/bin/python3 /opt/myapp/app.py
+Restart=on-failure
+```
+
+### **4.3 常见 Type**
+
+|Type|含义|
+|---|---|
+|`simple`|启动 ExecStart 指定的进程后视为启动完成|
+|`exec`|ExecStart 指定的程序成功执行后视为启动完成|
+|`forking`|主进程启动后 fork 到后台，常用于传统 daemon|
+|`oneshot`|执行一次任务，完成后退出|
+|`notify`|服务通过 systemd 通知启动完成|
+
+例如：
+
+```
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/echo "Hello"
+```
+
+这是一个执行一次就结束的任务，不是持续运行的服务。
+
+### **4.4** `[Install]`
+
+定义服务如何被 enable。
+
+```
+[Install]
+WantedBy=multi-user.target
+```
+
+`multi-user.target` 通常代表多用户、非图形界面的系统运行状态。
+
+`WantedBy` 定义 enable 时应将这个 Unit 挂接到哪个 Target。
+
+## **5. 如何创建自己的 Linux Service？**
+
+假设你有一个 Python 程序：
+
+```
+/opt/myapp/app.py
+```
+
+希望系统启动时自动运行。
+
+**Step 1：创建 Unit 文件**
+
+```
+sudo vim /etc/systemd/system/myapp.service
+```
+
+写入：
+
+```
+[Unit]
+Description=My Python App
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+WorkingDirectory=/opt/myapp
+ExecStart=/usr/bin/python3 /opt/myapp/app.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
+```
+
+**Step 2：让 systemd 重新加载 Unit 文件**
+
+```
+sudo systemctl daemon-reload
+```
+
+因为 systemd 需要重新读取修改后的配置。
+
+**Step 3：启动服务**
+
+```
+sudo systemctl start myapp
+```
+
+**Step 4：设置开机自动启动**
+
+```
+sudo systemctl enable myapp
+```
+
+**Step 5：检查状态**
+
+```
+sudo systemctl status myapp
+```
+
+修改 Unit 文件后，一般需要执行：
+
+```
+sudo systemctl daemon-reload
+sudo systemctl restart myapp
+```
+
+注意：`daemon-reload` 是重新加载 systemd 的 Unit 配置，不是重启 systemd，也不等于重新加载应用程序自己的配置。
+
+## **6. Linux Service 日志排查：journalctl**
+
+systemd 通常通过 `systemd-journald` 收集系统和 Service 日志。
+
+最常用的命令：
+
+```
+# 查看某个 Service 的日志
+journalctl -u nginx
+
+# 查看最近的日志
+journalctl -u nginx -n 100
+
+# 实时跟踪日志
+journalctl -u nginx -f
+
+# 查看本次启动以来的日志
+journalctl -u nginx -b
+
+# 查看错误级别及以上的日志
+journalctl -u nginx -p err
+```
+
+### **Service 启动失败怎么排查？**
+
+例如：
+
+```
+sudo systemctl status myapp
+```
+
+如果看到：
+
+```
+Active: failed
+```
+
+可以按下面顺序排查：
+
+```
+# 1. 查看详细状态
+systemctl status myapp
+
+# 2. 查看最近 100 行日志
+journalctl -u myapp -n 100
+
+# 3. 查看完整 Unit 配置
+systemctl cat myapp
+
+# 4. 检查 Python 程序是否能独立运行
+/usr/bin/python3 /opt/myapp/app.py
+
+# 5. 检查文件权限
+ls -l /opt/myapp/app.py
+
+# 6. 检查运行用户
+id ubuntu
+```
+
+常见故障：
+
+|问题|可能原因|
+|---|---|
+|`203/EXEC`|ExecStart 路径错误、文件不可执行或权限问题|
+|`Permission denied`|用户权限不足|
+|`No such file or directory`|文件或解释器不存在|
+|服务不断重启|程序崩溃，且 Restart 策略触发|
+|端口绑定失败|端口被其他进程占用|
+|找不到环境变量|Service 环境与交互式 Shell 不同|
+
+## **7. systemd 和 Linux Process 的关系**
+
+Service 最终还是通过 Process 执行任务。
+
+例如：
+
+```
+systemctl status nginx
+```
+
+看到：
+
+```
+Main PID: 1234 (nginx)
+```
+
+可以进一步查看：
+
+```
+ps -ef | grep nginx
+```
+
+查看某个 Service 的进程：
+
+```
+systemctl show nginx -p MainPID
+```
+
+查看 Service 对应的 cgroup：
+
+```
+systemd-cgls
+```
+
+这里要区分：
+
+- PID：操作系统进程 ID。
+    
+- Job ID：Shell Job Control 的编号，例如 `%1`。
+    
+- Main PID：systemd 记录的 Service 主进程 PID。
+    
+- cgroup：Linux 用来组织和管理一组进程的机制，可用于资源控制和进程归属管理。
+    
+
+**Service 不等于 Process。** 一个 Service 可以包含多个 Process，systemd 可以通过 cgroup 管理属于该 Service 的进程组。
+
+## **8. systemd、cron、nohup、bg/fg 的区别**
+
+这些都是 Linux 后台任务相关的概念，但用途不同。
+
+|工具|主要用途|适用场景|
+|---|---|---|
+|systemd|管理系统服务生命周期|长期运行的 Python App、Nginx|
+|cron|定时执行任务|每天凌晨执行 ETL|
+|nohup|忽略 SIGHUP，让命令在终端退出后继续运行|临时后台任务|
+|`bg` / `fg`|当前 Shell 的 Job Control|暂停、恢复前后台任务|
+|`&`|后台启动命令|临时执行命令|
+
+例如：
+
+**临时后台执行：**
+
+```
+python3 etl.py &
+```
+
+**终端退出后仍希望继续运行：**
+
+```
+nohup python3 etl.py > etl.log 2>&1 &
+```
+
+**长期运行并需要自动重启、开机启动：**
+
+使用 systemd Service。
+
+**每天凌晨执行：**
+
+使用 cron 或 systemd Timer。
+
+## **9. 面试高频问题**
+
+**Q1. What is systemd?**
+
+> systemd is an init system and service manager used by many modern Linux distributions. It manages system startup, services, dependencies, and background processes.
+
+**Q2. What is the difference between systemctl start and enable?**
+
+> `start` starts a service immediately, while `enable` configures the service to start automatically during boot. They are independent operations.
+
+**Q3. How do you troubleshoot a failed service?**
+
+> I first check `systemctl status` to understand the service state and error. Then I use `journalctl -u service_name` to inspect logs. I also verify the Unit configuration, executable path, permissions, environment variables, and port availability.
+
+**Q4. What is a systemd Unit?**
+
+> A Unit is a configuration and management object used by systemd. Examples include service, socket, timer, mount, and target units.
+
+**Q5. What is the difference between a service and a process?**
+
+> A service is a background application managed by a service manager, while a process is an executing instance of a program identified by a PID. One service can manage multiple processes.
+
+## **10. 面试前命令速查表**
+
+|目的|命令|
+|---|---|
+|启动服务|`systemctl start nginx`|
+|停止服务|`systemctl stop nginx`|
+|重启服务|`systemctl restart nginx`|
+|重新加载配置|`systemctl reload nginx`|
+|开机自动启动|`systemctl enable nginx`|
+|取消开机启动|`systemctl disable nginx`|
+|查看服务状态|`systemctl status nginx`|
+|查看所有服务|`systemctl list-units --type=service`|
+|查看失败服务|`systemctl --failed`|
+|查看 Unit 文件|`systemctl cat nginx`|
+|重新加载 Unit 配置|`systemctl daemon-reload`|
+|查看服务日志|`journalctl -u nginx`|
+|实时查看日志|`journalctl -u nginx -f`|
+|查看进程|`ps -ef`|
+|查看 Service 主 PID|`systemctl show nginx -p MainPID`|
+
+## **11. 自测题**
+
+**Linux Service Quiz**
+
+0/4 已作答
+
+**1****.** **systemctl start nginx 和 enable nginx 有什么区别？**
+
+两者都是立即启动
+
+start 立即启动；enable 设置开机自动启动
+
+start 设置开机启动；enable 立即启动
+
+**2****.** **修改 /etc/systemd/system/myapp.service 后，应该执行什么？**
+
+systemctl daemon-reload
+
+systemctl daemon-restart
+
+journalctl -u myapp
+
+**3****.** **服务启动失败，查看它的详细日志应该使用什么？**
+
+ps -ef
+
+jobs
+
+journalctl -u myapp
+
+**4****.** **systemd 中 Type=oneshot 通常用于什么？**
+
+持续运行的 Web Server
+
+执行一次后退出的任务
+
+定时每分钟执行的任务
+
+提交答案
+
+**最值得记住的主线：**
+
+`systemd` 管理服务 → `systemctl` 操作服务 → `.service` 定义服务 → `Process` 实际执行 → `journalctl` 排查日志。
+
+面试时如果能把这条链路讲清楚，再熟练使用 `status / start / stop / enable / journalctl`，就已经掌握了 Linux Service 的核心内容。
+## **模块 11：其他值得了解的 Shell 知识**
 
 你笔记中还有一些知识点不应该丢掉，但不需要和前面几个核心模块拥有相同的学习优先级。
 
-### **10.1 Builtins、Functions、Aliases 和 Programs**
+### **11.1 Builtins、Functions、Aliases 和 Programs**
 
 Shell 执行命令时，可能遇到四种不同类型：
 
@@ -2760,7 +3405,7 @@ unset -f cd
 
 面试了解即可，重点是知道 Shell 不一定直接执行 PATH 中的外部程序。
 
-### **10.2 字符串处理**
+### **11.2 字符串处理**
 
 Bash 自身也支持一些简单的字符串操作，不需要每次调用 `sed` 或 `awk`。
 
@@ -2813,7 +3458,7 @@ echo "${C^^}"
 |`${C^}`|首字符大写|
 |`${C^^}`|全部大写|
 
-### **10.3 rename**
+### **11.3 rename**
 
 你记录的：
 
@@ -2833,7 +3478,7 @@ rename -n 's/(.*)/new$1/' *
 rename --version
 ```
 
-### **10.4 PS1、PS2、PS4**
+### **11.4 PS1、PS2、PS4**
 
 Bash Prompt 的配置：
 

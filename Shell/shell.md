@@ -1013,6 +1013,7 @@ while getopts "ab:c" opt; do
             ;;
     esac
 done
+
 ```
 
 这里：
@@ -1912,7 +1913,7 @@ pwd
 
 使用 `{}`：
 
-```
+```shell
 {
     echo "Starting"
     ls
@@ -1932,13 +1933,13 @@ pwd
 
 ### **7.2 Source**
 
-```
+```shell
 source config.sh
 ```
 
 或者：
 
-```
+```shell
 . config.sh
 ```
 
@@ -1948,7 +1949,7 @@ source config.sh
 
 例如 `config.sh`：
 
-```
+```shell
 export DB_HOST="localhost"
 
 myfunc() {
@@ -1958,7 +1959,7 @@ myfunc() {
 
 执行：
 
-```
+```shell
 source config.sh
 ```
 
@@ -1966,7 +1967,7 @@ source config.sh
 
 而：
 
-```
+```shell
 bash config.sh
 ```
 
@@ -1974,13 +1975,13 @@ bash config.sh
 
 这是为什么激活 Python virtual environment 时经常使用：
 
-```
+```shell
 source .venv/bin/activate
 ```
 
 而不是：
 
-```
+```shell
 bash .venv/bin/activate
 ```
 
@@ -1993,15 +1994,12 @@ IFS = Internal Field Separator。
 默认通常包含：
 
 - 空格
-    
 - Tab
-    
 - 换行符
-    
 
 例如：
 
-```
+```shell
 NAME="Hello World"
 
 for word in $NAME; do
@@ -2020,36 +2018,15 @@ World
 
 可以改变 IFS：
 
-```
+```shell
 IFS=$'\t\n'
 ```
 
 但需要强调：**不要通过修改 IFS 来解决所有文件名处理问题。**
 
-你原来记录的：
-
-```
-for f in $(ls)
-```
-
-是一个不推荐的写法。
-
-原因：
-
-1. 命令替换会删除末尾换行符。
-    
-2. 输出会发生 Word Splitting。
-    
-3. 文件名中的空格、Tab 和换行符可能导致错误。
-    
-4. 通配符还可能发生额外展开。
-    
-
-正确方式：
-
 遍历当前目录的普通文件：
 
-```
+```shell
 for f in ./*; do
     [[ -f "$f" ]] || continue
     echo "$f"
@@ -2058,7 +2035,7 @@ done
 
 处理递归文件：
 
-```
+```shell
 find . -type f -print0 |
 while IFS= read -r -d '' file; do
     echo "$file"
@@ -2067,11 +2044,40 @@ done
 
 这比 `for f in $(ls)` 更可靠。
 
+**第一：**`-f` **和** `-d`
+
+```shell
+[[ -f "$file" ]]  # 是否为普通文件
+[[ -d "$file" ]]  # 是否为目录
+[[ -e "$file" ]]  # 路径是否存在
+[[ -r "$file" ]]  # 是否可读
+[[ -w "$file" ]]  # 是否可写
+[[ -x "$file" ]]  # 是否可执行
+```
+
+**第二：**`continue` **和** `break`
+
+```shell
+continue  # 跳过当前循环，进入下一次
+break     # 直接结束整个循环
+```
+
+**第三：**`find` **常用参数**
+
+```shell
+find . -type f          # 普通文件
+find . -type d          # 目录
+find . -name "*.log"    # 按名称查找
+find . -mtime -7        # 最近 7 天内修改的文件
+find . -size +100M      # 大于 100MB 的文件
+find . -print0          # 使用 NULL 分隔输出
+```
+
 ### **7.4 Process Substitution 与 Pipe 的区别**
 
 Pipe：
 
-```
+```shell
 command1 | command2
 ```
 
@@ -2079,7 +2085,7 @@ command1 | command2
 
 Process Substitution：
 
-```
+```shell
 diff <(command1) <(command2)
 ```
 
@@ -2087,7 +2093,7 @@ diff <(command1) <(command2)
 
 使用场景：
 
-```
+```shell
 diff <(sort file1.txt) <(sort file2.txt)
 ```
 
@@ -2108,14 +2114,14 @@ diff <(sort file1.txt) <(sort file2.txt)
 
 例如：
 
-```
+```shell
 mkdir /tmp/test
 cd !$
 ```
 
 第二条命令相当于：
 
-```
+```shell
 cd /tmp/test
 ```
 
@@ -2141,7 +2147,7 @@ Bash 命令行编辑常用快捷键：
 
 `compgen` 用于生成 Shell 可补全的候选内容。
 
-```
+```shell
 compgen -c
 compgen -a
 compgen -b
@@ -2152,15 +2158,10 @@ compgen -e
 分别对应：
 
 - `-c`：Commands
-    
 - `-a`：Aliases
-    
 - `-b`：Builtins
-    
 - `-v`：Variables
-    
 - `-e`：Exported variables
-    
 
 这是偏 Bash 使用机制的知识，优先级低于脚本、日志、进程管理。
 
@@ -2198,7 +2199,7 @@ It allows the output of a command to be presented as a file-like input source.
 
 For example:
 
-```
+```shell
 diff <(sort file1) <(sort file2)
 ```
 
@@ -2213,23 +2214,17 @@ It is useful when comparing the outputs of two commands without creating tempora
 在 Data Platform Engineer 的工作中，脚本不仅要能执行，还必须能够：
 
 - 发现错误。
-    
 - 返回正确的退出状态。
-    
 - 避免错误继续传播。
-    
 - 清理临时资源。
-    
 - 记录日志。
-    
 - 避免意外删除或覆盖文件。
-    
 
 ### **8.1 Exit Code**
 
 Linux 命令通过 Exit Code 表示执行结果。
 
-```
+```shell
 echo $?
 ```
 
@@ -2238,9 +2233,7 @@ echo $?
 基本原则：
 
 - `0`：成功。
-    
 - 非 `0`：失败或其他状态。
-    
 
 常见状态：
 
@@ -2257,13 +2250,13 @@ echo $?
 
 在脚本中：
 
-```
+```shell
 exit 0
 ```
 
 表示成功结束。
 
-```
+```shell
 exit 1
 ```
 
@@ -2271,7 +2264,7 @@ exit 1
 
 ### **8.2 set -e**
 
-```
+```shell
 set -e
 ```
 
@@ -2303,7 +2296,7 @@ echo "Finished"
 
 ### **8.3 set -u**
 
-```
+```shell
 set -u
 ```
 
@@ -2313,7 +2306,7 @@ set -u
 
 例如：
 
-```
+```shell
 #!/usr/bin/env bash
 
 set -u
@@ -2341,7 +2334,7 @@ command1 | command2 | command3
 
 例如：
 
-```
+```shell
 false | true
 
 echo $?
@@ -2351,7 +2344,7 @@ echo $?
 
 使用：
 
-```
+```shell
 set -o pipefail
 ```
 
@@ -2361,13 +2354,13 @@ set -o pipefail
 
 ### **8.5 set -x**
 
-```
+```shell
 set -x
 ```
 
 打开执行跟踪，打印实际执行的命令。
 
-```
+```shell
 #!/usr/bin/env bash
 
 set -x
@@ -2378,20 +2371,16 @@ echo "$NAME"
 
 关闭：
 
-```
+```shell
 set +x
 ```
 
 适合排查：
 
 - 变量是否展开正确。
-    
 - 命令参数是否正确。
-    
 - 脚本执行顺序。
-    
 - CI/CD 中实际执行了什么命令。
-    
 
 注意：如果命令参数包含密码、Token 等敏感信息，不要直接开启 trace 后把日志暴露出去。
 
@@ -2399,7 +2388,7 @@ set +x
 
 你应该重点记住这个模式：
 
-```
+```shell
 #!/usr/bin/env bash
 
 set -Eeuo pipefail
@@ -2449,7 +2438,7 @@ main "$@"
 
 再补充一个知识点：
 
-```
+```shell
 trap 'echo "Error on line $LINENO"' ERR
 ```
 
@@ -2461,7 +2450,7 @@ trap 'echo "Error on line $LINENO"' ERR
 
 检查语法：
 
-```
+```shell
 bash -n script.sh
 ```
 
@@ -2469,13 +2458,13 @@ bash -n script.sh
 
 执行并打印命令：
 
-```
+```shell
 bash -x script.sh
 ```
 
 逐行查看读取的脚本：
 
-```
+```shell
 bash -v script.sh
 ```
 
@@ -2532,17 +2521,11 @@ Using `set -o pipefail` helps detect this situation.
 I would:
 
 1. Check the exit code.
-    
 2. Run `bash -n` to validate syntax.
-    
 3. Enable `bash -x` to inspect command execution.
-    
 4. Inspect stdout and stderr.
-    
 5. Check environment variables and permissions.
-    
 6. Use ShellCheck to identify common scripting issues.
-    
 
 I would also make sure that secrets are not exposed in debug logs.
 
@@ -2552,9 +2535,8 @@ I would also make sure that secrets are not exposed in debug logs.
 
 I would use `trap` with the EXIT signal:
 
-```
+```shell
 tmpfile=$(mktemp)
-
 trap 'rm -f "$tmpfile"' EXIT
 ```
 
@@ -2567,15 +2549,10 @@ This ensures cleanup when the shell exits normally or due to many script failure
 例如：
 
 - 检查 Airflow API 是否可用。
-    
 - 请求 Databricks REST API。
-    
 - 调用部署服务。
-    
 - 下载配置文件。
-    
 - 检查服务健康状态。
-    
 
 ### **9.1 curl 常用参数**
 
@@ -2602,13 +2579,13 @@ This ensures cleanup when the shell exits normally or due to many script failure
 
 ### **9.2 GET Request**
 
-```
+```shell
 curl https://example.com/api/health
 ```
 
 ### **9.3 POST Request**
 
-```
+```shell
 curl -X POST \
     https://example.com/api/jobs \
     -H "Content-Type: application/json" \
@@ -2626,7 +2603,7 @@ curl -H "Authorization: Bearer $TOKEN" \
 
 ### **9.5 检查 API Health**
 
-```
+```shell
 curl -fsS \
     --connect-timeout 5 \
     --max-time 15 \
@@ -2650,7 +2627,7 @@ curl -fsS \
 
 ### **9.6 Retry**
 
-```
+```shell
 curl --retry 3 \
      --retry-delay 2 \
      --retry-max-time 30 \
@@ -2667,7 +2644,7 @@ GET 请求通常适合重试，但 POST 请求如果没有幂等设计，重试�
 
 答：
 
-```
+```shell
 if curl -fsS \
     --connect-timeout 5 \
     --max-time 15 \
@@ -2685,11 +2662,8 @@ fi
 答：
 
 - `-I`: Fetch response headers only.
-    
 - `-i`: Include headers in the output together with the response body.
-    
 - `-v`: Display detailed request and connection information for debugging.
-    
 
 **Q3. Why should you be careful when retrying POST requests?**
 
@@ -2757,7 +2731,7 @@ Service Unit
 
 系统启动时，它通常是第一个用户空间进程：
 
-```
+```shell
 ps -p 1 -o pid,comm,args
 ```
 
@@ -2773,20 +2747,12 @@ PID  COMMAND  COMMAND
 ### **systemd 的主要职责**
 
 1. 系统启动（System Boot）。
-    
 2. 启动和停止 Service。
-    
 3. 管理后台进程。
-    
 4. 管理服务之间的依赖关系。
-    
 5. 监控服务状态。
-    
 6. 管理定时任务（Timer）。
-    
 7. 管理系统日志（通常通过 journald）。
-    
-
 ### **systemd 和传统 SysV init**
 
 |对比|SysV init|systemd|
@@ -2803,7 +2769,7 @@ PID  COMMAND  COMMAND
 
 ### **3.1 启动、停止、重启**
 
-```
+```shell
 # 启动服务
 sudo systemctl start nginx
 
@@ -2823,15 +2789,12 @@ systemctl status nginx
 注意：
 
 - `restart`：停止后重新启动服务。
-    
 - `reload`：让服务重新加载配置，通常不需要完全停止服务。
-    
 - 并非所有服务都支持 `reload`。
-    
 
 ### **3.2 enable 和 disable**
 
-```
+```shell
 # 设置开机自动启动
 sudo systemctl enable nginx
 
@@ -2858,7 +2821,7 @@ sudo systemctl disable --now nginx
 
 例如：
 
-```
+```shell
 sudo systemctl start nginx
 ```
 
@@ -2866,7 +2829,7 @@ Nginx 现在会运行，但如果没有 enable，重启系统后不一定会自�
 
 ### **3.3 查看 Service 状态**
 
-```
+```shell
 systemctl status nginx
 ```
 
@@ -2892,17 +2855,13 @@ systemctl status nginx
 常见 Active 状态：
 
 - `active (running)`：服务正在运行。
-    
 - `active (exited)`：启动任务执行成功后退出，常见于 oneshot service。
-    
 - `inactive (dead)`：服务当前没有运行。
-    
 - `failed`：服务启动或运行失败。
-    
 
 ### **3.4 查看所有 Service**
 
-```
+```shell
 # 查看当前加载的 service units
 systemctl list-units --type=service
 
@@ -2919,9 +2878,7 @@ systemctl --failed
 区别：
 
 - `list-units`：查看 systemd 当前加载的 Unit 状态。
-    
 - `list-unit-files`：查看磁盘上安装的 Unit 文件及其 enable 状态。
-    
 
 ## **4. Service Unit 文件**
 
@@ -2931,7 +2888,7 @@ systemd 通过 Unit 文件定义如何管理 Service。
 
 例如：
 
-```
+```shell
 /etc/systemd/system/myapp.service
 ```
 
@@ -3023,6 +2980,8 @@ ExecStart=/usr/bin/echo "Hello"
 ### **4.4** `[Install]`
 
 定义服务如何被 enable。
+`WantedBy` 表示：
+> 当指定的 target 被启动时，希望这个 service 也被启动。
 
 ```
 [Install]
@@ -3069,7 +3028,7 @@ WantedBy=multi-user.target
 
 **Step 2：让 systemd 重新加载 Unit 文件**
 
-```
+```shell
 sudo systemctl daemon-reload
 ```
 
@@ -3077,25 +3036,25 @@ sudo systemctl daemon-reload
 
 **Step 3：启动服务**
 
-```
+```shell
 sudo systemctl start myapp
 ```
 
 **Step 4：设置开机自动启动**
 
-```
+```shell
 sudo systemctl enable myapp
 ```
 
 **Step 5：检查状态**
 
-```
+```shell
 sudo systemctl status myapp
 ```
 
 修改 Unit 文件后，一般需要执行：
 
-```
+```shell
 sudo systemctl daemon-reload
 sudo systemctl restart myapp
 ```
@@ -3129,7 +3088,7 @@ journalctl -u nginx -p err
 
 例如：
 
-```
+```shell
 sudo systemctl status myapp
 ```
 
@@ -3141,7 +3100,7 @@ Active: failed
 
 可以按下面顺序排查：
 
-```
+```shell
 # 1. 查看详细状态
 systemctl status myapp
 
@@ -3178,13 +3137,13 @@ Service 最终还是通过 Process 执行任务。
 
 例如：
 
-```
+```shell
 systemctl status nginx
 ```
 
 看到：
 
-```
+```shell
 Main PID: 1234 (nginx)
 ```
 
@@ -3235,13 +3194,13 @@ systemd-cgls
 
 **临时后台执行：**
 
-```
+```shell
 python3 etl.py &
 ```
 
 **终端退出后仍希望继续运行：**
 
-```
+```shell
 nohup python3 etl.py > etl.log 2>&1 &
 ```
 
@@ -3295,43 +3254,6 @@ nohup python3 etl.py > etl.log 2>&1 &
 |查看进程|`ps -ef`|
 |查看 Service 主 PID|`systemctl show nginx -p MainPID`|
 
-## **11. 自测题**
-
-**Linux Service Quiz**
-
-0/4 已作答
-
-**1****.** **systemctl start nginx 和 enable nginx 有什么区别？**
-
-两者都是立即启动
-
-start 立即启动；enable 设置开机自动启动
-
-start 设置开机启动；enable 立即启动
-
-**2****.** **修改 /etc/systemd/system/myapp.service 后，应该执行什么？**
-
-systemctl daemon-reload
-
-systemctl daemon-restart
-
-journalctl -u myapp
-
-**3****.** **服务启动失败，查看它的详细日志应该使用什么？**
-
-ps -ef
-
-jobs
-
-journalctl -u myapp
-
-**4****.** **systemd 中 Type=oneshot 通常用于什么？**
-
-持续运行的 Web Server
-
-执行一次后退出的任务
-
-定时每分钟执行的任务
 
 提交答案
 
@@ -3601,7 +3523,7 @@ Write a Bash script to check whether disk usage exceeds 80%.
 
 参考答案：
 
-```
+```shell
 #!/usr/bin/env bash
 
 set -euo pipefail
@@ -3621,15 +3543,10 @@ fi
 考察：
 
 - Bash 变量
-    
 - 命令替换
-    
 - awk
-    
 - 数字比较
-    
 - Exit Code
-    
 
 ## **题目 2：统计 Airflow 日志中的失败任务**
 
@@ -3637,26 +3554,22 @@ fi
 
 How would you find the number of failed tasks in Airflow logs?
 
-```
+```shell
 grep -i "task failed" airflow.log | wc -l
 ```
 
 如果需要查看最近 20 条：
 
-```
+```shell
 grep -i "task failed" airflow.log | tail -20
 ```
 
 考察：
 
 - grep
-    
 - pipe
-    
 - wc
-    
 - tail
-    
 
 ## **题目 3：查找占用空间最大的 10 个文件**
 
@@ -3664,7 +3577,7 @@ grep -i "task failed" airflow.log | tail -20
 
 How would you identify the 10 largest files under `/var/log`?
 
-```
+```shell
 find /var/log -type f -printf '%s %p\n' |
     sort -nr |
     head -10
@@ -3673,15 +3586,10 @@ find /var/log -type f -printf '%s %p\n' |
 这里：
 
 - `find`：查找文件。
-    
 - `%s`：文件大小（bytes）。
-    
 - `%p`：文件路径。
-    
 - `sort -nr`：按数字降序排序。
-    
 - `head -10`：取前十条。
-    
 
 注意：`-printf` 是 GNU find 的功能，macOS 默认的 BSD find 不支持。
 
@@ -3691,7 +3599,7 @@ find /var/log -type f -printf '%s %p\n' |
 
 You manage several services. How would you check whether their health endpoints are available?
 
-```
+```shell
 #!/usr/bin/env bash
 
 set -u
@@ -3730,7 +3638,7 @@ done
 
 How would you write a deployment script that validates its arguments and handles failures?
 
-```
+```shell
 #!/usr/bin/env bash
 
 set -Eeuo pipefail
@@ -3780,7 +3688,7 @@ deploy
 
 What is wrong with this command?
 
-```
+```shell
 cat missing.log | grep ERROR | wc -l
 ```
 
@@ -3794,7 +3702,7 @@ Therefore, the overall pipeline may appear successful.
 
 解决：
 
-```
+```shell
 set -o pipefail
 
 cat missing.log | grep ERROR | wc -l
@@ -3802,7 +3710,7 @@ cat missing.log | grep ERROR | wc -l
 
 或者更简洁：
 
-```
+```shell
 grep -c "ERROR" missing.log
 ```
 
@@ -3827,17 +3735,15 @@ grep -c "ERROR" missing.log
 
 **Airflow：**
 
-```
+```shell
 ps aux | grep airflow
-
 grep -i "error" scheduler.log | tail -20
-
 df -h
 ```
 
 **Databricks API：**
 
-```
+```shell
 curl -fsS \
     -H "Authorization: Bearer $DATABRICKS_TOKEN" \
     "$DATABRICKS_HOST/api/2.0/clusters/list"
@@ -3845,7 +3751,7 @@ curl -fsS \
 
 **Terraform：**
 
-```
+```shell
 terraform fmt -check
 
 terraform validate
@@ -3855,7 +3761,7 @@ terraform plan
 
 **Docker：**
 
-```
+```shell
 docker ps
 
 docker logs --tail 100 airflow-scheduler
@@ -3880,8 +3786,22 @@ docker exec -it airflow-worker bash
 区分 df -h、df -i、du -sh
 
 解释 Load Average 和 CPU Usage 的区别
+CPU Usage 表示 CPU 实际有多少时间在执行任务。top看
+Load Average 表示系统平均负载。uptime看
+
+**问题：Load Average 很高，但 CPU Usage 很低，可能是什么原因？**
+可能有大量进程处于不可中断睡眠状态（D state），例如等待磁盘 I/O 或网络存储响应。
 
 检查磁盘、内存和进程资源
+```shell
+# 查看 CPU 使用率最高的进程
+ps aux --sort=-%cpu | head -10
+
+# 查看内存使用率最高的进程
+ps aux --sort=-%mem | head -10
+
+```
+
 
 **2****.** **Shell 基础**
 
@@ -3894,6 +3814,11 @@ docker exec -it airflow-worker bash
 解释 export 与普通变量
 
 熟练使用数组和参数展开
+
+| 写法            | 双引号内的行为                          |
+| ------------- | -------------------------------- |
+| `"${arr[@]}"` | 每个数组元素作为独立参数                     |
+| `"${arr[*]}"` | 所有元素合并为一个字符串，使用第一个字符 `IFS` 作为分隔符 |
 
 **3****.** **Bash 编程**
 

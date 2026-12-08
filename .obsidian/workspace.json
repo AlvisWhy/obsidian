@@ -11,10 +11,14 @@
             "id": "5878e9e03c0eb019",
             "type": "leaf",
             "state": {
-              "type": "graph",
-              "state": {},
-              "icon": "lucide-git-fork",
-              "title": "关系图谱"
+              "type": "markdown",
+              "state": {
+                "file": "Shell/shell.md",
+                "mode": "source",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "shell"
             }
           }
         ]
@@ -103,6 +107,7 @@
             "state": {
               "type": "outline",
               "state": {
+                "file": "Shell/shell.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -193,13 +198,15 @@
   },
   "active": "a146e339fb578698",
   "lastOpenFiles": [
+    "python basic/pandas.md",
+    "Projects/ETLRepo.md",
+    "Projects/housing intelligence project.md",
     "Shell/shell.md",
+    "ES/Search.md",
     "符号英文.md",
     "Databricks/SparkSQL.md",
     "Projects/BQ SQL Modification.md",
     "Projects/airflow repo.md",
-    "Projects/housing intelligence project.md",
-    "Projects/ETLRepo.md",
     "Projects",
     "2026-12-05.md",
     "GSNA_Project/airflow repo.md",
@@ -218,8 +225,6 @@
     "Databricks/Databricks Overall.md",
     "Databricks/SPARK Core Structure.md",
     "Databricks/Pyspark.md",
-    "Databricks/Project setup(x).md",
-    "Databricks/Databricks Asset Bundles (DAB).md",
     "未命名 1.base",
     "未命名.base",
     "未命名 1.canvas",

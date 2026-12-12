@@ -3,7 +3,6 @@
 产出直接服务告警评分关系调查的标准化实体和风险特征数据
 
 
-
 Working in global Finicial crime monitor data platform, responsible for mutisource 异构 ETL(tracscation/ Customer/ CDM customer/ IFAI/ Orbis/ ICIJ/ ExportGenius), 全球上百个国家持续变化的数据源，make 亿级到百亿级别交易主体数据汇聚成 可检索，可关联，alertable， scrabble， unified entity and relationship network. 
 Using partition/sub partition and index shards to control the stability and cost for ETl process
 subpartition(For huge data, load and process with chunks)

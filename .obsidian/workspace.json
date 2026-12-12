@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Projects/nginx proxy.md",
+                "file": "Projects/airflow Optimization.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "nginx proxy"
+              "title": "airflow Optimization"
             }
           }
         ]
@@ -106,7 +106,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "Projects/nginx proxy.md",
+                "file": "Projects/airflow Optimization.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -197,17 +197,23 @@
   },
   "active": "5878e9e03c0eb019",
   "lastOpenFiles": [
+    "Projects/ETL Data Engineering.md",
+    "Projects/BQ SQL Modification.md",
+    "Projects/airflow Optimization.md",
+    "Projects/housing intelligence project.md",
+    "Projects/nginx proxy upgrade and maintainence.md",
+    "Kafka/kafka.md",
+    "Databricks/Databricks Overall.md",
+    "Databricks/Databricks Asset Bundles (DAB).md",
+    "Databricks/Databricks Compute.md",
+    "Databricks/Databricks Architecture.md",
+    "SQL/SQL Syntax.md",
     "Pasted image 20261209221301.png",
     "Shell/shell.md",
-    "Projects/nginx proxy.md",
     "python basic/pandas.md",
-    "Projects/ETLRepo.md",
-    "Projects/housing intelligence project.md",
     "ES/Search.md",
     "符号英文.md",
     "Databricks/SparkSQL.md",
-    "Projects/BQ SQL Modification.md",
-    "Projects/airflow repo.md",
     "Projects",
     "2026-12-05.md",
     "GSNA_Project/airflow repo.md",
@@ -217,13 +223,8 @@
     "interview_coding/OVERVIEW.md",
     "interview_coding/SQL.md",
     "Jenkins/Jenkins.md",
-    "SQL/SQL Syntax.md",
     "2026-11-26.md",
     "kubernetes.md",
-    "interview_coding/shell.md",
-    "Databricks/Databricks Commands & DBUtils.md",
-    "Databricks/Databricks Compute.md",
-    "Databricks/Databricks Overall.md",
     "未命名 1.base",
     "未命名.base",
     "未命名 1.canvas",

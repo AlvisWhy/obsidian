@@ -1292,6 +1292,13 @@ CREATE TABLE customer (
 );
 ```
 
+UNIQUE
+```SQL
+ALTER TABLE
+ADD UNIQUE(column_name)
+
+```
+
 ### CHECK
 
 ```SQL
@@ -1299,7 +1306,11 @@ ALTER TABLE orders
 ADD CONSTRAINT valid_amount
 CHECK (amount > 0);
 ```
-
+或通过modify column改 NOTNULL 定义
+```SQL
+ALTER TABLE orders
+MODIFY COLUMN amount NOT NULL;
+```
 删除：
 
 ```SQL

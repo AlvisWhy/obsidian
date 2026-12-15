@@ -830,8 +830,8 @@ Retry:
 
 每次运行生成独立的 staging table：
 
-```
-staging_table_name = (    f"{table_id}_staging_"    f"{run_timestamp}")
+```python
+staging_table_name = ( f"{table_id}_staging_" f"{run_timestamp}")
 ```
 
 然后把本次获取的 metadata 写入 staging。
@@ -840,7 +840,7 @@ staging_table_name = (    f"{table_id}_staging_"    f"{run_timestamp}")
 
 例如 DAG Run：
 
-```
+```SQL
 MERGE INTO target AS T
 USING staging AS S
 ON
@@ -906,15 +906,13 @@ client.delete_table(staging_table_ref,    not_found_ok=True)
 它有两个好处：
 
 1. 正常情况下完成 MERGE 后主动删除。
-    
 2. 如果任务中途失败，staging 数据仍然可以保留一段时间，方便排查问题。
-    
 
 ### **为什么不用 DELETE + INSERT？**
 
 假设采用：
 
-```
+```SQL
 DELETE FROM target
 WHERE ...
 
@@ -987,7 +985,7 @@ Cleanup staging
 
 **建议你额外准备一个 SQL 分析案例：**
 
-```
+```SQL
 SELECT
     dag_id,
     APPROX_QUANTILES(
@@ -1136,11 +1134,8 @@ GCSFuse 是对象存储的文件系统接口，并不等于本地 POSIX 文件�
 调整后：
 
 - 将 ETL JAR 包放到独立挂载磁盘。
-    
 - 将业务依赖文件与 Airflow 系统运行环境隔离。
-    
 - 降低业务依赖增长对 Airflow VM 系统盘的影响。
-    
 
 这里体现的是 Disk Isolation 和 Capacity Planning。
 
@@ -1254,8 +1249,14 @@ retry_delay = 60
 
 你采用的是：
 
-```
-import hashlibdef calculate_retry_delay(    dag_id,    task_id,    min_sec,    delay_range):    key = f"{dag_id}:{task_id}"    digest = hashlib.sha256(        key.encode()    ).hexdigest()    jitter = (        int(digest, 16) % delay_range    )    return min_sec + jitter
+```python
+import hashlib
+def calculate_retry_delay(dag_id, task_id, min_sec, delay_range):
+	key = f"{dag_id}:{task_id}"    
+	
+	digest = hashlib.sha256(key.encode()).hexdigest() 
+	jitter = (int(digest, 16) % delay_range)    
+	return min_sec + jitter
 ```
 
 假设：
@@ -1361,7 +1362,6 @@ SHA256(dag_id + task_id)
 - 每条突出一个独立的工程能力。
     
 - 尽可能用实际指标量化结果。
-    
 
 ## **推荐最终简历版本**
 
@@ -1414,7 +1414,7 @@ SHA256(dag_id + task_id)
 - Idempotent data loading
     
 - Runtime monitoring
-    
+
 
 **Data Platform Engineer**
 

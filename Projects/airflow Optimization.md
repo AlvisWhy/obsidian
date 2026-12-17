@@ -453,6 +453,67 @@ output_path = (    "gs://bucket/output/"    "{{ ts.nodash }}")
 
 你的贡献是从资源告警、DAG parsing logs 和 DAG definition differences 入手，定位到具体代码中的动态值，并通过最小代码改动解决问题。
 
+Deterministic Run ID如何关联父子dag
+### **方法一：通过命名规则（Deterministic Run ID）关联**
+
+Parent DAG 根据自己的 `run_id` 生成 Child DAG 的 `run_id`。
+
+```
+TriggerDagRunOperator(    task_id="trigger_child",    trigger_dag_id="child_dag",    trigger_run_id="child__{{ run_id }}")
+```
+
+例如：
+
+```
+Parent run_id:
+scheduled__2026-12-16
+
+Child run_id:
+child__scheduled__2026-12-16
+```
+
+之后 Parent 可以根据这个命名规则查询对应的 Child DagRun。
+
+注意：不是通过 DAG 名称筛选，而是通过 **Run ID 命名规则**定位具体的 Child DagRun。
+
+### **方法二：通过 conf 传递 Parent 信息**
+
+Parent 主动将自己的 DAG ID 和 Run ID 传给 Child：
+
+```
+TriggerDagRunOperator(    task_id="trigger_child",    trigger_dag_id="child_dag",    conf={        "parent_dag_id": "{{ dag.dag_id }}",        "parent_run_id": "{{ run_id }}"    })
+```
+
+Child 读取：
+
+```
+@taskdef get_parent_info(**context):    conf = context["dag_run"].conf    parent_dag_id = conf.get("parent_dag_id")    parent_run_id = conf.get("parent_run_id")
+```
+
+这样 Child 可以主动知道是谁触发了自己。
+
+### **两种方法对比**
+
+|对比|Run ID 命名规则|conf 传递|
+|---|---|---|
+|信息存在哪里|Child 的 `run_id`|Child 的 `dag_run.conf`|
+|谁获取信息|Parent 查询 Child|Child 自己读取|
+|主要用途|Parent 定位 Child|Child 追踪 Parent|
+|是否可以用于幂等|可以，配合重复触发处理|单独不能保证|
+
+### **实际项目中推荐：两者结合**
+
+```
+TriggerDagRunOperator(    task_id="trigger_child",    trigger_dag_id="child_dag",    trigger_run_id="child__{{ run_id }}",    conf={        "parent_dag_id": "{{ dag.dag_id }}",        "parent_run_id": "{{ run_id }}"    },    wait_for_completion=True)
+```
+
+这样：
+
+- Parent 通过确定性的 Child `run_id` 找到对应 Child Run。
+    
+- Child 通过 `conf` 知道自己的 Parent 是谁。
+    
+- Parent Retry 时可以生成相同的 Child Run ID，配合 duplicate handling 实现幂等触发。
 ## **3. Challenge B：从 ORM / SDK 操作迁移到 REST API**
 
 ### **为什么要迁移？**

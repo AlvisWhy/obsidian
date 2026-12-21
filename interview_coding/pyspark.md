@@ -62,6 +62,50 @@ transactions.groupBy('customer_id', 'transaction_date')
 
  .withColumn(
         'running_total',
-        F.sum('daily_amount').over(window_spec)
+        F.sum('total_amount').over(window_spec)
     )
+    
+window_spec = (Window.partitionBy('country')
+				.orderBy(col('total_amount').desc())
+				)
+
+df = transaction.groupby('customer_id', 'country')
+			.agg(
+				sum('amount').alias('total_amount')
+			)
+			.withColumn('rank', F.row_number().over(window_spec))
+			.filter(col('rank') <= 2 )
+			.select(
+				F.col('country'),
+				F.col('customer_id'),
+				F.col('total_amount'),
+				F.col('rank')
+			)
+
+
+# Null operations
+incoming_valid = incoming_transactions.filter(
+    F.col('transaction_id').isNotNull()
+)
+
+i = incoming_transactions.alias('i')
+e = existing_transactions.alias('e')
+
+new_transactions = (
+    i.join(
+        e,
+        F.col('i.transaction_id').eqNullSafe(F.col('e.transaction_id')),
+        'left_anti'
+    )
+    .select('i.*')
+)
+
+new_transactions = (
+    i.join(
+        e,
+        F.col('i.transaction_id').eqNullSafe(F.col('e.transaction_id')),
+        'left_anti'
+    )
+    .select('i.*')
+)
 ```

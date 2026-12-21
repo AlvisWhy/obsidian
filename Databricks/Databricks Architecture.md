@@ -548,7 +548,6 @@ TO `data_analysts`;
 
 1. `USE CATALOG` 不会自动赋予 `USE SCHEMA`。
 2. `USE SCHEMA` 不会自动赋予 `SELECT`。
-    
 
 但是，Catalog 层可以直接授予 `USE SCHEMA`，让它继承到 Catalog 下的 Schemas。
 

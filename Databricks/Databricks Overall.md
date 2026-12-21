@@ -512,12 +512,12 @@ Continuous Processing
 
 ## 2.2 Trigger 的区别
 
-|Trigger|作用|
-|---|---|
-|`processingTime="30 seconds"`|按时间间隔处理数据|
-|`availableNow=True`|将当前可用数据处理完毕后停止|
-|`once=True`|执行一个批次后停止，属于旧式触发模式|
-|Continuous|持续运行，取决于具体 Pipeline / Streaming API|
+| Trigger                       | 作用                                  |
+| ----------------------------- | ----------------------------------- |
+| `processingTime="30 seconds"` | 按时间间隔处理数据                           |
+| `availableNow=True`           | 将当前可用数据处理完毕后停止                      |
+| `once=True`                   | 执行一个批次后停止，属于旧式触发模式                  |
+| Continuous                    | 持续运行，取决于具体 Pipeline / Streaming API |
 
 示例：
 
@@ -745,6 +745,15 @@ result = orders.join(customers, "customer_id")
 ## 2.6 ForeachBatch
 
 `foreachBatch` 允许对每个 Micro-batch 使用普通 Batch DataFrame 处理逻辑。
+控制每个batch 大小
+
+|   |   |   |
+|---|---|---|
+|`processingTime`|Micro-batch 触发频率|控制处理节奏|
+|`cloudFiles.maxFilesPerTrigger`|每批文件数量|Auto Loader|
+|`cloudFiles.maxBytesPerTrigger`|每批读取字节量|Auto Loader|
+|`maxFilesPerTrigger`|每批文件数量|原生 File Source|
+|`maxBytesPerTrigger`|每批读取字节量|支持该选项的 File Source|
 
 常见场景：
 
@@ -3322,30 +3331,89 @@ GROUP BY DATE(order_timestamp);
 
 Auto Loader：cloudFiles、Schema Location、Checkpoint
 ```python
-df.readStream
+from pyspark.sql.types import (
+	StructType,
+	StructField,
+	DoubleType,
+	StringType
+)
+
+schema = StructType([
+	StructField('txn_id', DoubleType,True),
+	StringField('cusomter_id', StringType, True)
+])
+query = spark.readStream
 	.format('cloudFiles')
-	.option('cloudFiles.format')
+	.option('cloudFiles.format', "json")
+	.option('cloudFiles.shcemaLocation', "gs://company-checkpoints/transactions/schema/")
+	.load("gs://company-raw/transactions/")
 
-
+query.writeStream
+	.format('delat')
+	.option("checkpointLocation", checkpoint_location)
+	.trigger(availableNow = True)
+	.start(target_path)
 ```
+
 Schema Evolution：addNewColumns、rescued_data、mergeSchema
-
 ```python
-df.readStream
+df = spark.readSteam
 	.format('cloudFiles')
-	.option('cloudFiles.format')
-	.option( "cloudFiles.schemaEvolutionMode", "addNewColumns")
+	.option('cloudFiles.format', "json")
+	.option('cloudFiles.schemaEvolutionMode', 'addNewColumns')
+	.option('rescuedDataColumn', '_rescued_data')
 
-df.write
+df.writeStream
 	.format('delta')
-	.option('merge_schema', 'true')
-	.mode('append')
-	
-
+	.option("checkpointLocation", checkpoint_location)
+	.option('mergeSchema', True)
+	.trigger(availableNow = True)
+	.start(target_path)
 ```
+
 Structured Streaming：Micro-batch、Trigger、Checkpoint
 
+
+
+
 Watermark、Window Aggregation、State Store
+```python
+from pyspark.sql.types import StructType, StructField, StringType, DoubleType,
+TimestampType
+
+schema = StructType([
+    StructField('customer_id', StringType(), True),
+    StructField('amount', DoubleType(), True),
+    StructField('event_time', TimestampType(), True)
+])
+
+stream = (
+    spark.readStream
+    .format('cloudFiles')
+    .option('cloudFiles.format', 'json')
+    .option('cloudFiles.schemaLocation', schema_location)
+    .schema(schema)
+    .load(source_path)
+)
+
+agg_res = stream
+	.withWatermark('event_time', "15 minutes")
+	.groupBy(
+    F.window("event_time", "10 minutes"),
+    "customer_id"
+	)
+	.agg(
+    F.count("*").alias("transaction_count"),
+    F.sum("amount").alias("total_amount")
+	)
+
+agg_res.writeStream
+		.format('delta')
+		.option("checkpointLocation", checkpoint_location)
+		.trigger(processingTime="1 minute")
+		.outputMode("append")
+		.start(path)
+```
 
 Delta Lake：MERGE、Schema Enforcement、Time Travel
 
@@ -3370,6 +3438,62 @@ OPTIMIZE、VACUUM、Deletion Vectors
 Transaction Log、Checkpoint、Retention
 
 foreachBatch、Exactly-once、Idempotency
+```python
+from delta.tables import DeltaTable
+
+#通过txnappid txnversion保证一个batch不重复写入
+def process_batch(batch_df, batch_id):
+    (
+        batch_df.write
+        .format("delta")
+        .mode("append")
+        .option("txnAppId", "transactions_stream")
+        .option("txnVersion", batch_id)
+        .save(target_path)
+    )
+
+def batch_fun(batch_df, batch_id):
+	target = DeltaTable.forPath(spark, target_path)
+	# batch内部去重
+	window_spec = (
+        Window.partitionBy("transaction_id")
+        .orderBy(F.col("updated_at").desc())
+    )
+    
+     batch_df = (
+        batch_df
+        .withColumn("rn", F.row_number().over(window_spec))
+        .filter(F.col("rn") == 1)
+        .drop("rn")
+    )
+    #merge 去重
+	target.alias("target").merge(
+	    batch_df.alias("source"),
+	    "target.transaction_id = source.transaction_id"
+	).whenMatchedUpdate(
+		set={
+			'amount': 'source.amount',
+			''
+		}
+	)
+	 .whenNotMatchedInsert(
+		values= {
+			'id': 'source.id',
+			'amount': 'source.amount'
+		}	 
+	)
+	 .execute()
+
+stream_df.writeStream
+		.foreachBatch(batch_fun)
+		.option("checkpointLocation", checkpoint_location) \
+	    .trigger(availableNow=True) \
+	    .start()
+```
+
+Batch 已经读取并执行，但是还没有完成 commit。
+Spark 重启后，会发现 Batch 尚未完成，因此可能重新执行 Batch 2。
+==🔴**Checkpoint 保证恢复和进度管理，txnAppId + txnVersion 保证 Delta 写入的幂等性。**==
 
 Stream-Static Join、Stream-Stream Join
 

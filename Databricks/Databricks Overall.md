@@ -3439,18 +3439,6 @@ Transaction Log、Checkpoint、Retention
 
 foreachBatch、Exactly-once、Idempotency
 ```python
-from delta.tables import DeltaTable
-
-#通过txnappid txnversion保证一个batch不重复写入
-def process_batch(batch_df, batch_id):
-    (
-        batch_df.write
-        .format("delta")
-        .mode("append")
-        .option("txnAppId", "transactions_stream")
-        .option("txnVersion", batch_id)
-        .save(target_path)
-    )
 
 def batch_fun(batch_df, batch_id):
 	target = DeltaTable.forPath(spark, target_path)

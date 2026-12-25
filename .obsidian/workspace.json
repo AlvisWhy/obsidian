@@ -13,12 +13,12 @@
             "state": {
               "type": "markdown",
               "state": {
-                "file": "Databricks/Databricks Overall.md",
+                "file": "kubernetes/Kubernetes.md",
                 "mode": "source",
                 "source": false
               },
               "icon": "lucide-file",
-              "title": "Databricks Overall"
+              "title": "Kubernetes"
             }
           }
         ]
@@ -106,7 +106,7 @@
             "state": {
               "type": "outline",
               "state": {
-                "file": "Databricks/Databricks Overall.md",
+                "file": "kubernetes/Kubernetes.md",
                 "followCursor": false,
                 "showSearch": false,
                 "searchQuery": ""
@@ -197,25 +197,27 @@
   },
   "active": "8ce9b17afd04976a",
   "lastOpenFiles": [
+    "Databricks/SPARK Core Structure.md",
     "Databricks/Pyspark.md",
+    "python basic/regex.md",
+    "python basic/python.md",
+    "python basic/pandas.md",
+    "Databricks/Databricks Overall.md",
     "interview_coding/pyspark.md",
     "kubernetes.md",
     "Pasted image 20261209221301.png",
     "Pasted image 20260830141718.png",
-    "Databricks/SPARK Core Structure.md",
     "Projects/airflow Optimization.md",
     "Projects/ETL Data Engineering.md",
     "Shell/shell.md",
     "Projects/nginx proxy upgrade and maintainence.md",
     "dbt/dbt.md",
     "Databricks/Databricks Architecture.md",
-    "Databricks/Databricks Overall.md",
     "Databricks/Databricks Compute.md",
     "interview_coding/OVERVIEW.md",
     "interview_coding/dags.md",
     "interview_coding/shell.md",
     "kubernetes/Kubernetes.md",
-    "python basic/pandas.md",
     "kubernetes/DevOps 3649f8936298802892f9f2845905e370.md",
     "Hadoop/Hadoop.md",
     "kubernetes",
@@ -224,8 +226,6 @@
     "system design/1.md",
     "Databricks/Databricks Commands & DBUtils.md",
     "Databricks/Databricks Asset Bundles (DAB).md",
-    "Projects/housing intelligence project.md",
-    "Kafka/kafka.md",
     "Projects",
     "未命名 1.base",
     "未命名.base",

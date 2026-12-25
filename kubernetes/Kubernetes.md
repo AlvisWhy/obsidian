@@ -566,11 +566,69 @@ container.securityContext 优先级比 pod.securityContext 更高
 
 pod level:
 
-![image.png](Kubernetes/image%2010.png)
+```yml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: webapp-pod
+spec:
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 3000
+    fsGroup: 2000
+
+  containers:
+    - name: webapp
+      image: ubuntu
+      command: ["sleep", "3600"]
+```
 
 sample: container level
+```yml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: webapp-pod
+spec:
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 3000
 
-![image.png](Kubernetes/image%2011.png)
+  containers:
+    - name: webapp
+      image: ubuntu
+      command: ["sleep", "3600"]
+
+      securityContext:
+        runAsUser: 1001
+        runAsGroup: 4000
+```
+
+```yml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: secure-webapp
+spec:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 3000
+    seccompProfile:
+      type: RuntimeDefault
+
+  containers:
+    - name: webapp
+      image: myapp:latest
+
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        privileged: false
+        capabilities:
+          drop:
+            - ALL
+```
 
 `kubectl get pod webapp-pod -o yaml > webapp-pod.yaml`
 
@@ -638,7 +696,7 @@ cpu: 1 means
 | requests | “至少保证给我多少资源” |
 | limits | “最多只能用多少资源” |
 
-scheduler（调度器）会根据 request 决定：“这个 Pod 能不能放到某个 Node 上”
+scheduler（调度器）会根据 requests 决定：“这个 Pod 能不能放到某个 Node 上”
 
 CPU 超了会变慢；Memory 超了会死，所以 memory limit 要根据真实使用量设置，并留 buffer 
 
@@ -794,38 +852,51 @@ kind: Deployment
 metadata:
   name: web-dashboard
   namespace: default
-  labels:
-    name: web-dashboard
+
 spec:
   replicas: 1
+
   selector:
     matchLabels:
       name: web-dashboard
+
   template:
     metadata:
       labels:
         name: web-dashboard
+
     spec:
-      containers:
-      - name: web-dashboard
-        image: gcr.io/kodekloud/customimage/my-kubernetes-dashboard
-        ports:
-        - containerPort: 8080
-        env:
-        - name: PYTHONUNBUFFERED
-          value: "1"
-        volumeMounts:
-        - mountPath: /var/run/secrets/kubernetes.io/serviceaccount/
-          name: token
-          readOnly: true
       serviceAccountName: dashboard-sa
       automountServiceAccountToken: false
+
+      containers:
+        - name: web-dashboard
+          image: gcr.io/kodekloud/customimage/my-kubernetes-dashboard
+
+          volumeMounts:
+            - name: token
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+
       volumes:
-      - name: token
-        projected:
-          sources:
-          - serviceAccountToken: # **看到 serviceAccountToken, 调用 TokenRequest API, 生成jwt token, 生成 JWT token, 写入 projected volume**
-              path: token
+        - name: token
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+
+              - downwardAPI:
+                  items:
+                    - path: namespace
+                      fieldRef:
+                        fieldPath: metadata.namespace
 ```
 
 ![image.png](Kubernetes/image%2016.png)
@@ -842,7 +913,7 @@ This approach is more secure than the default automatic token mounting because i
 
 **默认关闭自动 token 注入**
 
-automountServiceAccountToken: false
+`automountServiceAccountToken: false`
 
 **只有真正需要 API 的 Pod**
 
@@ -856,6 +927,56 @@ projected:
 
 手动声明
 
+现代 Kubernetes 不会默认给每个 ServiceAccount 自动创建这种长期有效的 Token Secret
+如果只是想手动获取一个短期 Token，可以使用：
+
+```
+kubectl create token dashboard-sa
+```
+
+也可以指定有效期：
+
+```
+kubectl create token dashboard-sa --duration=10m
+```
+给 Dashboard 授予读取 Pod 的权限：
+
+```yml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+
+metadata:
+  namespace: default
+  name: pod-reader
+
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+```
+
+再通过 RoleBinding 绑定：
+
+```yml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+
+metadata:
+  name: dashboard-pod-reader
+  namespace: default
+
+subjects:
+  - kind: ServiceAccount
+    name: dashboard-sa
+    namespace: default
+
+roleRef:
+  kind: Role
+  name: pod-reader
+  apiGroup: rbac.authorization.k8s.io
+```
+
+现在 Dashboard 才有读取 `default` Namespace 中 Pod 的权限。
 ## Taints and Tolerations
 
 remove tains:

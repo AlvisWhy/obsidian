@@ -983,6 +983,10 @@ remove tains:
 
 kubectl taint nodes controlplane node-role.kubernetes.io/control-plane:NoSchedule-
 
+```shell
+kubectl taint nodes <node-name> <key>=<value>:<effect>
+```
+
 -表示remove
 
 | Concept | Applied To | Meaning |
